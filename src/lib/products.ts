@@ -1,0 +1,46 @@
+import type { Product, Category } from '@/lib/types';
+import { CATEGORIES, SEED_PRODUCTS } from '@/lib/data/catalog';
+import { supabaseServer } from '@/lib/supabase/server';
+
+// Mapea una fila de Supabase (snake_case) al tipo Product (camelCase).
+function mapRow(r: Record<string, unknown>): Product {
+  return {
+    id: Number(r.id),
+    slug: String(r.slug ?? ''),
+    name: String(r.name ?? ''),
+    brand: String(r.brand ?? ''),
+    category: String(r.category ?? ''),
+    price: Number(r.price ?? 0),
+    oldPrice: Number(r.old_price ?? r.price ?? 0),
+    image: String(r.image ?? ''),
+    tag: (r.tag as Product['tag']) ?? null,
+    freeShipping: Boolean(r.free_shipping ?? true),
+    cuotas: Number(r.cuotas ?? 12),
+    rating: Number(r.rating ?? 4.5),
+    reviews: Number(r.reviews ?? 0),
+    stock: Number(r.stock ?? 0),
+  };
+}
+
+// Productos activos. Si no hay Supabase configurado (o la tabla esta vacia / falla),
+// cae al catalogo seed -> la tienda siempre renderiza.
+export async function getProducts(): Promise<Product[]> {
+  const sb = supabaseServer();
+  if (!sb) return SEED_PRODUCTS;
+  try {
+    const { data, error } = await sb.from('products').select('*').eq('active', true).order('id');
+    if (error || !data || data.length === 0) return SEED_PRODUCTS;
+    return data.map(mapRow);
+  } catch {
+    return SEED_PRODUCTS;
+  }
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  const all = await getProducts();
+  return all.find((p) => p.slug === slug) ?? null;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  return CATEGORIES;
+}
