@@ -10,31 +10,36 @@ export function middleware(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
 
   // El anuncio y los assets siempre pasan (si no, loop o anuncio sin estilos).
-  if (
-    pathname.startsWith('/proximamente') ||
-    pathname.startsWith('/img') ||
-    pathname.startsWith('/api')
-  ) {
+  if (pathname.startsWith('/proximamente') || pathname.startsWith('/img') || pathname.startsWith('/api')) {
     return NextResponse.next();
   }
 
-  // El duenio llega con la llave -> guarda la cookie y entra.
-  if (searchParams.get('preview') === SECRET) {
-    const res = NextResponse.next();
-    res.cookies.set('kc_ok', '1', { maxAge: 60 * 60 * 24 * 365, path: '/', sameSite: 'lax' });
-    return res;
+  // Ya se abrio -> sin gate, cache normal (ISR).
+  if (Date.now() >= LAUNCH) {
+    return NextResponse.next();
   }
 
-  const owner = req.cookies.get('kc_ok')?.value === '1';
-  if (!owner && Date.now() < LAUNCH) {
+  // --- periodo gated ---
+  // CLAVE: mientras el gate decide por cookie, NO se puede cachear la respuesta en el CDN
+  // (si no, un POP sirve la tienda que pidio el duenio a cualquier visitante, y viceversa).
+  const hasKey = searchParams.get('preview') === SECRET;
+  const owner = hasKey || req.cookies.get('kc_ok')?.value === '1';
+
+  let res: NextResponse;
+  if (owner) {
+    res = NextResponse.next();
+    if (hasKey) {
+      res.cookies.set('kc_ok', '1', { maxAge: 60 * 60 * 24 * 365, path: '/', sameSite: 'lax' });
+    }
+  } else {
     // Rewrite: el visitante ve el anuncio en la misma URL (no lo rebota a otra).
     const url = req.nextUrl.clone();
     url.pathname = '/proximamente';
     url.search = '';
-    return NextResponse.rewrite(url);
+    res = NextResponse.rewrite(url);
   }
-
-  return NextResponse.next();
+  res.headers.set('Cache-Control', 'no-store, must-revalidate');
+  return res;
 }
 
 export const config = {
