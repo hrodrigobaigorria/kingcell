@@ -9,8 +9,13 @@ const SECRET = process.env.PREVIEW_SECRET || 'kc7q2z';
 export function middleware(req: NextRequest) {
   const { pathname, searchParams } = req.nextUrl;
 
-  // El anuncio y los assets siempre pasan (si no, loop o anuncio sin estilos).
-  if (pathname.startsWith('/proximamente') || pathname.startsWith('/img') || pathname.startsWith('/api')) {
+  // El anuncio, la API y CUALQUIER archivo estatico (iconos, imagenes, fuentes...) siempre pasan.
+  // Sin esto el middleware reescribiria /icon.svg o /apple-icon.png al anuncio (devolvia HTML, favicon roto).
+  if (
+    pathname.startsWith('/proximamente') ||
+    pathname.startsWith('/api') ||
+    /\.(ico|svg|png|jpe?g|gif|webp|avif|txt|xml|json|js|css|woff2?|ttf|map)$/i.test(pathname)
+  ) {
     return NextResponse.next();
   }
 
