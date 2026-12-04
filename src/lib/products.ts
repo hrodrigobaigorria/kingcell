@@ -3,7 +3,7 @@ import { CATEGORIES, SEED_PRODUCTS } from '@/lib/data/catalog';
 import { supabaseServer } from '@/lib/supabase/server';
 
 // Mapea una fila de Supabase (snake_case) al tipo Product (camelCase).
-function mapRow(r: Record<string, unknown>): Product {
+export function mapRow(r: Record<string, unknown>): Product {
   return {
     id: Number(r.id),
     slug: String(r.slug ?? ''),
@@ -19,6 +19,7 @@ function mapRow(r: Record<string, unknown>): Product {
     rating: Number(r.rating ?? 4.5),
     reviews: Number(r.reviews ?? 0),
     stock: Number(r.stock ?? 0),
+    active: Boolean(r.active ?? true),
   };
 }
 

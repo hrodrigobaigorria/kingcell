@@ -14,6 +14,7 @@ export function middleware(req: NextRequest) {
   if (
     pathname.startsWith('/proximamente') ||
     pathname.startsWith('/api') ||
+    pathname.startsWith('/admin') || // tiene su propio login, no pasa por el gate "proximamente"
     /\.(ico|svg|png|jpe?g|gif|webp|avif|txt|xml|json|js|css|woff2?|ttf|map)$/i.test(pathname)
   ) {
     return NextResponse.next();

@@ -44,6 +44,7 @@ const P = (o: Seed): Product => {
     rating,
     reviews,
     stock: 10,
+    active: true,
   };
 };
 
