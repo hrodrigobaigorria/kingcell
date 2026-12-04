@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1F2C40">
+<script>
+/* Gate "proximamente" hasta el 20/12/2026 00:00 ART. Acceso duenio: kingcell.tech/?preview=kc7q2z
+   (queda guardado en ese dispositivo). Despues del 20/12 se abre solo para todos. */
+(function(){
+  try{
+    var SECRET='kc7q2z';
+    var LAUNCH=new Date('2026-12-20T00:00:00-03:00').getTime();
+    var qs=new URLSearchParams(location.search);
+    if(qs.get('preview')===SECRET){ try{localStorage.setItem('kc_ok','1');}catch(e){} }
+    var owner=false; try{ owner=localStorage.getItem('kc_ok')==='1'; }catch(e){}
+    if(!owner && Date.now()<LAUNCH){ location.replace('/proximamente.html'); }
+  }catch(e){}
+})();
+</script>
 <title>Kingcell — Celulares, accesorios y tecnología</title>
 
 <style>
