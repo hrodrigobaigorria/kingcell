@@ -84,6 +84,34 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
   return mapRow(res.data);
 }
 
+// Inserción masiva (importación). Genera slugs únicos precargando los existentes.
+export async function bulkCreateProducts(
+  inputs: ProductInput[],
+): Promise<{ imported: number; errors: number }> {
+  const sb = supabaseAdmin();
+  if (!sb || inputs.length === 0) return { imported: 0, errors: inputs.length };
+  const { data: existing } = await sb.from('products').select('slug');
+  const used = new Set<string>((existing || []).map((e: { slug: string }) => e.slug));
+  const uniqueSlug = (name: string) => {
+    const base = slugify(name) || 'producto';
+    let slug = base;
+    let n = 2;
+    while (used.has(slug)) slug = `${base}-${n++}`;
+    used.add(slug);
+    return slug;
+  };
+  const rows = inputs.map((input) => ({ ...toRow(input), slug: uniqueSlug(input.name) }));
+  let imported = 0;
+  let errors = 0;
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = rows.slice(i, i + 200);
+    const { data, error } = await sb.from('products').insert(batch).select('id');
+    if (error || !data) errors += batch.length;
+    else imported += data.length;
+  }
+  return { imported, errors };
+}
+
 export async function deleteProduct(id: number): Promise<boolean> {
   const sb = supabaseAdmin();
   if (!sb) return false;

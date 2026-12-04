@@ -44,12 +44,18 @@ const ICONS: Record<string, ReactNode> = {
       />
     </svg>
   ),
+  importar: (
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 };
 
 type Item = { key: string; label: string; href: string; soon?: boolean };
 const NAV: Item[] = [
   { key: 'resumen', label: 'Resumen', href: '/admin' },
   { key: 'productos', label: 'Productos', href: '/admin/productos' },
+  { key: 'importar', label: 'Importar', href: '/admin/importar' },
   { key: 'categorias', label: 'Categorías', href: '/admin/categorias' },
   { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos', soon: true },
   { key: 'ajustes', label: 'Ajustes', href: '/admin/ajustes' },
@@ -58,6 +64,7 @@ const NAV: Item[] = [
 const TITLES: Record<string, string> = {
   '/admin': 'Resumen',
   '/admin/productos': 'Productos',
+  '/admin/importar': 'Importar productos',
   '/admin/categorias': 'Categorías',
   '/admin/pedidos': 'Pedidos',
   '/admin/ajustes': 'Ajustes',

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-type Name = 'overview' | 'box' | 'grid' | 'cart' | 'settings' | 'store' | 'logout' | 'menu' | 'plus' | 'search' | 'check' | 'alert' | 'wallet' | 'tag' | 'edit' | 'trash' | 'close' | 'chevron' | 'layers';
+type Name = 'overview' | 'box' | 'grid' | 'cart' | 'settings' | 'store' | 'logout' | 'menu' | 'plus' | 'search' | 'check' | 'alert' | 'wallet' | 'tag' | 'edit' | 'trash' | 'close' | 'chevron' | 'layers' | 'upload' | 'sparkles';
 const paths: Record<Name, React.ReactNode> = {
   overview: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></>,
   box: <><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 5 9-5M12 12v9M7 5l10 5" /></>,
@@ -21,6 +21,8 @@ const paths: Record<Name, React.ReactNode> = {
   close: <path d="m6 6 12 12M6 18 18 6" />,
   chevron: <path d="m9 5 7 7-7 7" />,
   layers: <><path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4" /></>,
+  upload: <><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></>,
+  sparkles: <><path d="M12 3l1.7 4.8L18.5 9.5l-4.8 1.7L12 16l-1.7-4.8L5.5 9.5l4.8-1.7Z" /><path d="M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z" /></>,
 };
 export default function AdminIcon({ name, className, style }: { name: Name; className?: string; style?: CSSProperties }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className} style={style}>{paths[name]}</svg>;
