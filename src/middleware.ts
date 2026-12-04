@@ -25,6 +25,18 @@ export function middleware(req: NextRequest) {
   }
 
   // --- periodo gated ---
+  // Salida del modo vista: ?salir borra la cookie de duenio y muestra el anuncio
+  // (para que el duenio pueda ver lo que ve el publico sin abrir incognito).
+  if (searchParams.has('salir')) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/proximamente';
+    url.search = '';
+    const out = NextResponse.rewrite(url);
+    out.cookies.set('kc_ok', '', { maxAge: 0, path: '/' });
+    out.headers.set('Cache-Control', 'no-store, must-revalidate');
+    return out;
+  }
+
   // CLAVE: mientras el gate decide por cookie, NO se puede cachear la respuesta en el CDN
   // (si no, un POP sirve la tienda que pidio el duenio a cualquier visitante, y viceversa).
   const hasKey = searchParams.get('preview') === SECRET;
