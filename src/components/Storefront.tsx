@@ -53,21 +53,6 @@ export default function Storefront({
     }
   }
 
-  // ----- countdown de ofertas -----
-  const [clock, setClock] = useState({ h: '02', m: '00', s: '00' });
-  useEffect(() => {
-    let total = 2 * 3600;
-    const id = setInterval(() => {
-      total = total <= 0 ? 2 * 3600 : total - 1;
-      const h = Math.floor(total / 3600),
-        m = Math.floor((total % 3600) / 60),
-        s = total % 60;
-      const pad = (n: number) => String(n).padStart(2, '0');
-      setClock({ h: pad(h), m: pad(m), s: pad(s) });
-    }, 1000);
-    return () => clearInterval(id);
-  }, []);
-
   // ----- toast -----
   const [toastShow, setToastShow] = useState(false);
   useEffect(() => {
@@ -120,6 +105,12 @@ export default function Storefront({
     [products],
   );
 
+  const featured = useMemo(() => {
+    const picks = ['iphone-15-pro', 'samsung-galaxy-s24-ultra', 'auriculares-inalambricos-airpods-pro-2', 'parlante-portatil-jbl-flip-6'];
+    return picks.map((slug) => products.find((p) => p.slug.startsWith(slug))).filter((p): p is Product => Boolean(p));
+  }, [products]);
+  const [showFilters, setShowFilters] = useState(false);
+
   // ----- acciones -----
   const toggleFav = (id: number) =>
     setFavs((prev) => {
@@ -135,7 +126,10 @@ export default function Storefront({
     });
   const scrollToShop = () =>
     shopRef.current &&
-    window.scrollTo({ top: shopRef.current.offsetTop - 100, behavior: 'smooth' });
+    window.scrollTo({
+      top: shopRef.current.getBoundingClientRect().top + window.scrollY - (document.querySelector('header.top')?.getBoundingClientRect().height || 100) - 20,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   const pickCat = (c: string) => {
     setCat(c);
     scrollToShop();
@@ -187,21 +181,13 @@ export default function Storefront({
   return (
     <>
       {/* ===== HEADER ===== */}
+      <div className="announcement">12 cuotas sin interés <span>·</span> Envíos a todo el país</div>
       <header className="top">
         <div className="topbar">
           <a className="logo" href="#" onClick={(e) => e.preventDefault()}>
             <b>Kingcell</b>
             {logoMark}
           </a>
-          <button className="loc">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z" stroke="currentColor" strokeWidth="1.8" />
-              <circle cx="12" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
-            <span>
-              <small>Enviar a</small>Buenos Aires
-            </span>
-          </button>
           <form
             className="search"
             onSubmit={(e) => {
@@ -209,18 +195,11 @@ export default function Storefront({
               scrollToShop();
             }}
           >
-            <select value={cat} onChange={(e) => setCat(e.target.value)}>
-              <option value="all">Todas las categorías</option>
-              {usedCats.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar iPhone, Samsung, auriculares, cargadores..."
+              placeholder="¿Qué estás buscando?"
+              aria-label="Buscar productos"
               autoComplete="off"
             />
             <button type="submit" aria-label="Buscar">
@@ -257,13 +236,13 @@ export default function Storefront({
                 <small>Hola,</small>Ingresá
               </span>
             </a>
-            <button className="iconbtn">
+            <button className="iconbtn" aria-label={`${favs.size} favoritos`}>
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M12 20s-7-4.3-7-9.3A4 4 0 0 1 12 7a4 4 0 0 1 7 3.7C19 15.7 12 20 12 20Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
               </svg>
               <span style={{ fontWeight: 700 }}>{favs.size}</span>
             </button>
-            <button className="iconbtn" onClick={cart.openCart}>
+            <button className="iconbtn" onClick={cart.openCart} aria-label="Abrir carrito">
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M5 7h15l-1.5 9.5a2 2 0 0 1-2 1.7H8.3a2 2 0 0 1-2-1.6L4 4H2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                 <circle cx="9" cy="21" r="1.4" fill="currentColor" />
@@ -280,71 +259,35 @@ export default function Storefront({
         </div>
         <nav className="cats">
           <div className="catbar">
-            <a className="mega" onClick={(e) => e.preventDefault()}>
-              <svg viewBox="0 0 24 24" fill="none">
-                <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Categorías
-            </a>
             {categories.slice(0, 6).map((c) => (
-              <a key={c.id} onClick={() => pickCat(c.id)}>
+              <button key={c.id} onClick={() => pickCat(c.id)}>
                 {c.name}
-              </a>
+              </button>
             ))}
-            <a className="hot" onClick={scrollToDeals}>
-              🔥 Ofertas
-            </a>
-            <a onClick={(e) => e.preventDefault()}>Cuotas sin interés</a>
-            <a onClick={(e) => e.preventDefault()}>Ayuda</a>
+            <button className="hot" onClick={scrollToDeals}>Ofertas</button>
           </div>
         </nav>
       </header>
 
       <main className="wrap">
         {/* ===== HERO ===== */}
-        <section className="hero">
+        <section className="hero" aria-label="Destacados de Kingcell">
           <div className="banner">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="bg" src="/img/banner.jpg" alt="" />
+            <img className="bg" src="/img/banner.jpg" alt="" fetchPriority="high" />
             <div className="ov" />
             <div className="bc">
-              <span className="eyebrow">Hot Sale tecnología</span>
-              <h1>Los celulares top, hasta 35% OFF</h1>
-              <p>iPhone, Samsung y Xiaomi con 12 cuotas sin interés y envío gratis en el día.</p>
-              <a className="cta" onClick={scrollToDeals}>
-                Ver ofertas
-                <svg viewBox="0 0 24 24" fill="none">
-                  <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </a>
+              <span className="eyebrow">Tecnología que va con vos</span>
+              <h1>Tu próximo celular<br />está acá.</h1>
+              <p>Encontrá tu favorito y pagalo en hasta 12 cuotas sin interés.</p>
+              <button className="cta" onClick={() => pickCat('celulares')}>Explorar celulares</button>
             </div>
           </div>
-          <div className="promos">
-            <div className="promo p1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="bg" src="/img/deliv.jpg" alt="" />
-              <div className="pc">
-                <div>
-                  <b>Envío gratis</b>
-                  <br />
-                  <span>En compras desde $ 50.000</span>
-                </div>
-                <a onClick={scrollToShop}>Comprar</a>
-              </div>
-            </div>
-            <div className="promo p2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="bg" src="/img/acc.jpg" alt="" />
-              <div className="pc">
-                <div>
-                  <b>Liquidación accesorios</b>
-                  <br />
-                  <span>Fundas, cargadores y más</span>
-                </div>
-                <a onClick={() => pickCat('accesorios')}>Ver todo</a>
-              </div>
-            </div>
-          </div>
+        </section>
+        <section className="benefits" aria-label="Beneficios de comprar en Kingcell">
+          <div><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5h11v12H3zM14 10h4l3 4v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="18" cy="18" r="2" /></svg><span>Envíos a todo el país</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M2 10h20M6 15h4" /></svg><span>Hasta 12 cuotas sin interés</span></div>
+          <div><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6" /></svg><span>Garantía y respaldo</span></div>
         </section>
 
         {/* ===== SHORTCUTS ===== */}
@@ -361,30 +304,22 @@ export default function Storefront({
           ))}
         </section>
 
-        {/* ===== FLASH DEALS ===== */}
-        <section className="flash" id="deals">
-          <div className="fh">
-            <h2>
-              <span className="bolt">⚡</span> Ofertas relámpago
-            </h2>
-            <div className="timer">
-              Termina en <span className="box">{clock.h}</span>:<span className="box">{clock.m}</span>:
-              <span className="box">{clock.s}</span>
+        {featured.length > 0 && (
+          <section className="featured" aria-labelledby="featured-heading">
+            <div className="sec-head"><h2 id="featured-heading">Elegidos para vos</h2><button className="seeall" onClick={scrollToShop}>Ver todos</button></div>
+            <div className="featured-grid">
+              {featured.map((p) => <ProductCard key={p.id} product={p} isFav={favs.has(p.id)} onFav={toggleFav} onQuick={setQuick} />)}
             </div>
-          </div>
-          <div className="deal-row">
-            {deals.map((p) => (
-              <ProductCard key={p.id} product={p} isFav={favs.has(p.id)} onFav={toggleFav} onQuick={setQuick} />
-            ))}
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* ===== SHOP ===== */}
         <div className="sec-head">
-          <h2>Todos los productos</h2>
+          <h2>Encontrá lo que buscás</h2>
+          <button className="filter-toggle" onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters} aria-controls="catalog-filters">{showFilters ? 'Ocultar filtros' : 'Mostrar filtros'}</button>
         </div>
-        <div className="shop" ref={shopRef}>
-          <aside className="filters">
+        <div className="shop" id="catalogo" ref={shopRef}>
+          <aside id="catalog-filters" className={`filters ${showFilters ? 'expanded' : ''}`}>
             <div className="fcard">
               <h4>Categoría</h4>
               <div>
@@ -441,7 +376,7 @@ export default function Storefront({
                   {c.label} ✕
                 </button>
               ))}
-              {['Más vendidos', 'Nuevos', 'Reacondicionados', 'Apple', 'Samsung'].map((t) => (
+              {['Apple', 'Samsung'].map((t) => (
                 <button key={t} className="chip" onClick={() => quickChip(t)}>
                   {t}
                 </button>
@@ -475,6 +410,13 @@ export default function Storefront({
             </div>
           </div>
         </div>
+
+        {deals.length > 0 && (
+          <section className="flash" id="deals" aria-labelledby="deals-heading">
+            <div className="sec-head"><div><span className="section-kicker">Más tecnología, por menos</span><h2 id="deals-heading">Ofertas para aprovechar</h2></div><button className="seeall" onClick={() => { setFDeal(true); scrollToShop(); }}>Ver ofertas</button></div>
+            <div className="deal-row">{deals.map((p) => <ProductCard key={p.id} product={p} isFav={favs.has(p.id)} onFav={toggleFav} onQuick={setQuick} />)}</div>
+          </section>
+        )}
 
         {/* ===== TRUST ===== */}
         <section className="trust">
@@ -580,7 +522,7 @@ export default function Storefront({
       <aside className={`drawer ${cart.open ? 'show' : ''}`} aria-label="Carrito">
         <div className="dh">
           <b>Tu carrito</b>
-          <button className="close" onClick={cart.closeCart}>
+          <button className="close" onClick={cart.closeCart} aria-label="Cerrar carrito">
             <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
               <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
@@ -601,7 +543,7 @@ export default function Storefront({
               <div className="citem" key={p.id}>
                 <div className="thumb">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.image} alt="" />
+                  <img src={p.image} alt="" className={p.image.includes('iphone-15-pro-natural') ? 'iphone-shot' : undefined} />
                 </div>
                 <div className="ci-b">
                   <div className="t">{p.name}</div>
@@ -657,7 +599,7 @@ export default function Storefront({
             </button>
             <div className="mimg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={quick.image} alt={quick.name} />
+              <img src={quick.image} alt={quick.name} className={quick.image.includes('iphone-15-pro-natural') ? 'iphone-shot' : undefined} />
             </div>
             <div className="mbody">
               <div className="brandlbl">{quick.brand}</div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCart } from '@/lib/cart';
-import { money, discountPct, stars } from '@/lib/format';
+import { money, discountPct } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
 export default function ProductCard({
@@ -20,12 +20,12 @@ export default function ProductCard({
 
   return (
     <article className="card">
-      {p.tag === 'deal' && <span className="badge deal">-{off}%</span>}
-      {p.tag === 'top' && <span className="badge top">★ Más vendido</span>}
+      {off > 0 && <span className="badge deal">-{off}%</span>}
       <button
         className={`fav ${isFav ? 'on' : ''}`}
         onClick={() => onFav(p.id)}
-        aria-label="Favorito"
+        aria-label={`${isFav ? 'Quitar' : 'Agregar'} ${p.name} ${isFav ? 'de' : 'a'} favoritos`}
+        aria-pressed={isFav}
       >
         <svg viewBox="0 0 24 24" fill="none">
           <path
@@ -38,26 +38,20 @@ export default function ProductCard({
       </button>
 
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <div className="imgbox" onClick={() => onQuick(p)}>
-        <img src={p.image} alt={p.name} loading="lazy" />
-      </div>
+      <button className="imgbox" onClick={() => onQuick(p)} aria-label={`Ver ${p.name}`}>
+        <img src={p.image} alt={p.name} loading="lazy" className={p.image.includes('iphone-15-pro-natural') ? 'iphone-shot' : undefined} />
+      </button>
 
       <div className="body">
         <div className="brandlbl">{p.brand}</div>
-        <div className="title" onClick={() => onQuick(p)}>
+        <button className="title" onClick={() => onQuick(p)}>
           {p.name}
-        </div>
-        <div className="rating">
-          <span className="st">{stars(p.rating)}</span>
-          <span className="rv">
-            {p.rating.toFixed(1)} ({p.reviews.toLocaleString('es-AR')})
-          </span>
-        </div>
+        </button>
         <div className="pricing">
-          <div className="old num">{money(p.oldPrice)}</div>
+          {off > 0 && <div className="old num">{money(p.oldPrice)}</div>}
           <div className="row">
             <span className="now num">{money(p.price)}</span>
-            <span className="off">{off}% OFF</span>
+
           </div>
           <div className="cuotas">
             {p.cuotas} cuotas sin interés de <b className="num">{money(p.price / p.cuotas)}</b>
@@ -75,11 +69,11 @@ export default function ProductCard({
         ) : (
           <span style={{ fontSize: 12, color: 'var(--ink-3)', marginTop: 6 }}>Envío a convenir</span>
         )}
-        <button className="addbtn" onClick={() => add(p)}>
+        <button className="addbtn" onClick={() => add(p)} disabled={p.stock <= 0}>
           <svg viewBox="0 0 24 24" fill="none">
-            <path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M3 3h2l3 13h10l3-10H6M9 21h.01M18 21h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
           </svg>
-          Agregar
+          {p.stock > 0 ? 'Agregar al carrito' : 'Sin stock'}
         </button>
       </div>
     </article>

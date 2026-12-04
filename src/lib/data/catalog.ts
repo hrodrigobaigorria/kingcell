@@ -37,7 +37,12 @@ const P = (o: Seed): Product => {
     category: o.cat,
     price: o.price,
     oldPrice: o.old,
-    image: `/img/${id}.jpg`,
+    image: ({
+      'iPhone 15 Pro 256GB Titanio Natural': '/img/products/iphone-15-pro-natural.png',
+      'Samsung Galaxy S24 Ultra 512GB': '/img/products/galaxy-s24-ultra.png',
+      'Auriculares inalámbricos AirPods Pro 2': '/img/products/airpods-pro-2.png',
+      'Parlante portátil JBL Flip 6 Bluetooth': '/img/products/jbl-flip-6.png',
+    } as Record<string, string>)[o.name] || `/img/${id}.jpg`,
     tag: o.tag ?? null,
     freeShipping: o.ship ?? true,
     cuotas: o.cuotas ?? 12,
