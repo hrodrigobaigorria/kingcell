@@ -42,6 +42,14 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
   return all.find((p) => p.slug === slug) ?? null;
 }
 
+// Productos relacionados para cross-sell: misma categoria, mejor calificados; completa con otros si faltan.
+export async function getRelatedProducts(product: Product, limit = 4): Promise<Product[]> {
+  const all = await getProducts();
+  const others = all.filter((p) => p.id !== product.id);
+  const score = (p: Product) => (p.category === product.category ? 1000 : 0) + p.rating * 10 + Math.min(p.reviews, 500) / 100;
+  return others.sort((a, b) => score(b) - score(a)).slice(0, limit);
+}
+
 export async function getCategories(): Promise<Category[]> {
   return CATEGORIES;
 }
