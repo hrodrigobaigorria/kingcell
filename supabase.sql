@@ -87,3 +87,162 @@ values
 ('soporte-auto-magnetico-para-celular', 'Soporte auto magnético para celular', 'Baseus', 'accesorios', 15999, 24999, '/img/27.jpg', null, false, 3, 4.7, 1301, 10, true),
 ('auriculares-in-ear-gamer-con-microfono', 'Auriculares in-ear gamer con micrófono', 'Redragon', 'audio', 24999, 39999, '/img/28.jpg', 'deal', true, 6, 4.5, 1914, 10, true)
 on conflict (slug) do nothing;
+
+-- ============================================================
+-- FASE FUNCIONAL: pedidos, cuentas, cupones, legales, canales
+-- Idempotente. Correr todo este archivo cuando cambie el schema.
+-- ============================================================
+
+-- ---------- Solicitudes (arrepentimiento, libro de quejas, contacto) ----------
+create table if not exists public.store_requests (
+  id          bigint generated always as identity primary key,
+  type        text not null,              -- 'arrepentimiento' | 'queja' | 'contacto'
+  name        text not null default '',
+  contact     text not null default '',   -- email o telefono
+  order_ref   text not null default '',
+  message     text not null default '',
+  status      text not null default 'nuevo',
+  created_at  timestamptz not null default now()
+);
+create index if not exists store_requests_type_idx on public.store_requests (type, created_at desc);
+alter table public.store_requests enable row level security; -- solo service-role
+
+-- ---------- Perfiles de cliente (extiende auth.users) ----------
+create table if not exists public.profiles (
+  id          uuid primary key references auth.users(id) on delete cascade,
+  name        text not null default '',
+  phone       text not null default '',
+  created_at  timestamptz not null default now()
+);
+alter table public.profiles enable row level security;
+drop policy if exists "perfil propio select" on public.profiles;
+create policy "perfil propio select" on public.profiles for select using (auth.uid() = id);
+drop policy if exists "perfil propio upsert" on public.profiles;
+create policy "perfil propio upsert" on public.profiles for insert with check (auth.uid() = id);
+drop policy if exists "perfil propio update" on public.profiles;
+create policy "perfil propio update" on public.profiles for update using (auth.uid() = id);
+
+-- ---------- Direcciones de envio ----------
+create table if not exists public.addresses (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  name        text not null default '',
+  phone       text not null default '',
+  street      text not null default '',
+  city        text not null default '',
+  province    text not null default '',
+  zip         text not null default '',
+  notes       text not null default '',
+  created_at  timestamptz not null default now()
+);
+create index if not exists addresses_user_idx on public.addresses (user_id);
+alter table public.addresses enable row level security;
+drop policy if exists "direcciones propias" on public.addresses;
+create policy "direcciones propias" on public.addresses for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ---------- Pedidos ----------
+create table if not exists public.orders (
+  id               bigint generated always as identity primary key,
+  user_id          uuid references auth.users(id) on delete set null, -- null = invitado
+  status           text not null default 'pendiente',    -- pendiente|pagado|enviado|entregado|cancelado
+  payment_method   text not null default '',             -- mercadopago|whatsapp|transferencia
+  payment_status   text not null default 'pendiente',    -- pendiente|aprobado|rechazado
+  mp_payment_id    text not null default '',
+  subtotal         numeric not null default 0,
+  discount         numeric not null default 0,
+  shipping_cost    numeric not null default 0,
+  total            numeric not null default 0,
+  coupon_code      text not null default '',
+  customer_name    text not null default '',
+  customer_email   text not null default '',
+  customer_phone   text not null default '',
+  shipping         jsonb not null default '{}'::jsonb,    -- direccion + metodo de envio
+  created_at       timestamptz not null default now()
+);
+create index if not exists orders_user_idx on public.orders (user_id, created_at desc);
+create index if not exists orders_status_idx on public.orders (status, created_at desc);
+alter table public.orders enable row level security;
+drop policy if exists "pedidos propios" on public.orders;
+create policy "pedidos propios" on public.orders for select using (auth.uid() = user_id);
+
+create table if not exists public.order_items (
+  id          bigint generated always as identity primary key,
+  order_id    bigint not null references public.orders(id) on delete cascade,
+  product_id  bigint,
+  name        text not null default '',
+  price       numeric not null default 0,
+  qty         int not null default 1
+);
+create index if not exists order_items_order_idx on public.order_items (order_id);
+alter table public.order_items enable row level security; -- se lee server-side (service-role)
+
+-- ---------- Cupones / promociones ----------
+create table if not exists public.coupons (
+  id          bigint generated always as identity primary key,
+  code        text unique not null,
+  kind        text not null default 'percent',  -- percent | fixed
+  value       numeric not null default 0,
+  min_amount  numeric not null default 0,
+  category    text not null default '',          -- opcional: aplica solo a esa categoria
+  active      boolean not null default true,
+  max_uses    int not null default 0,            -- 0 = ilimitado
+  uses        int not null default 0,
+  expires_at  timestamptz,
+  created_at  timestamptz not null default now()
+);
+alter table public.coupons enable row level security; -- validacion/gestion server-side
+
+-- ---------- Favoritos ----------
+create table if not exists public.favorites (
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  product_id  bigint not null,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, product_id)
+);
+alter table public.favorites enable row level security;
+drop policy if exists "favoritos propios" on public.favorites;
+create policy "favoritos propios" on public.favorites for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- ---------- Reseñas de productos ----------
+create table if not exists public.product_reviews (
+  id          bigint generated always as identity primary key,
+  product_id  bigint not null,
+  user_id     uuid references auth.users(id) on delete set null,
+  author      text not null default '',
+  rating      int not null default 5,
+  comment     text not null default '',
+  approved    boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+create index if not exists reviews_product_idx on public.product_reviews (product_id, created_at desc);
+alter table public.product_reviews enable row level security;
+drop policy if exists "reseñas aprobadas visibles" on public.product_reviews;
+create policy "reseñas aprobadas visibles" on public.product_reviews for select using (approved = true);
+drop policy if exists "reseña propia" on public.product_reviews;
+create policy "reseña propia" on public.product_reviews for insert with check (auth.uid() = user_id);
+
+-- ---------- MercadoLibre: vínculo producto <-> publicación ----------
+create table if not exists public.ml_links (
+  product_id   bigint primary key,
+  ml_item_id   text not null default '',
+  permalink    text not null default '',
+  last_sync    timestamptz,
+  status       text not null default ''
+);
+alter table public.ml_links enable row level security; -- service-role
+
+-- ---------- Oportunidades de importación (agente ML + Alibaba) ----------
+create table if not exists public.import_opportunities (
+  id             bigint generated always as identity primary key,
+  title          text not null default '',
+  category       text not null default '',
+  ml_demand      text not null default '',   -- señal de demanda en ML
+  ml_price       numeric not null default 0, -- precio de venta de referencia en ML
+  supplier_price numeric not null default 0, -- costo estimado en Alibaba
+  margin_pct     numeric not null default 0,
+  source_url     text not null default '',
+  note           text not null default '',
+  created_at     timestamptz not null default now()
+);
+create index if not exists import_opps_idx on public.import_opportunities (created_at desc);
+alter table public.import_opportunities enable row level security; -- service-role
