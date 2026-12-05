@@ -62,6 +62,11 @@ const ICONS: Record<string, ReactNode> = {
       <circle cx="17.5" cy="17" r="1.6" stroke="currentColor" strokeWidth="1.8" />
     </svg>
   ),
+  oportunidades: (
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0 0 12 3Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  ),
 };
 
 type Item = { key: string; label: string; href: string; soon?: boolean };
@@ -73,6 +78,7 @@ const NAV: Item[] = [
   { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos' },
   { key: 'cupones', label: 'Cupones', href: '/admin/cupones' },
   { key: 'envios', label: 'Envíos', href: '/admin/envios' },
+  { key: 'oportunidades', label: 'Oportunidades', href: '/admin/oportunidades' },
   { key: 'ajustes', label: 'Ajustes', href: '/admin/ajustes' },
 ];
 
@@ -84,6 +90,7 @@ const TITLES: Record<string, string> = {
   '/admin/pedidos': 'Pedidos',
   '/admin/cupones': 'Cupones',
   '/admin/envios': 'Envíos',
+  '/admin/oportunidades': 'Oportunidades de importación',
   '/admin/ajustes': 'Ajustes',
 };
 
