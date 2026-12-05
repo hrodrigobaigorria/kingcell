@@ -320,8 +320,8 @@
   color: var(--amber);
 }
 .cViolet {
-  background: var(--violet-tint);
-  color: var(--violet);
+  background: var(--lime);
+  color: var(--lime-ink);
 }
 .cDeal {
   background: var(--deal-tint);

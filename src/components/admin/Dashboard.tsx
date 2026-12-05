@@ -4,7 +4,7 @@ import { money } from '@/lib/format';
 import Icon from './AdminIcon';
 import s from '@/app/admin/admin.module.css';
 
-const COLORS = ['#4E6540', '#A8C58A', '#42b8a0', '#f3b554', '#9b83e8', '#8aa2bc', '#c1cee2', '#e3e9f2'];
+const COLORS = ['#4E6540', '#A8C58A', '#C6EA86', '#f3b554', '#C0774E', '#6B7A6A', '#9FB0A3', '#D4DBD0'];
 
 export default function Dashboard({ products, categories, dbReady }: { products: Product[]; categories: Category[]; dbReady: boolean }) {
   const total = products.length;
@@ -17,7 +17,7 @@ export default function Dashboard({ products, categories, dbReady }: { products:
   const coverage = total ? Math.round(products.filter(p => p.stock > 3).length / total * 100) : 0;
   const byCat = categories.map(c => ({ ...c, n: products.filter(p => p.category === c.id).length })).filter(c => c.n > 0).sort((a,b) => b.n-a.n);
   const uncategorized = total - byCat.reduce((sum, c) => sum + c.n, 0);
-  const slices = [...byCat.map((c, i) => ({ name: c.name, n: c.n, color: COLORS[i % COLORS.length] })), ...(uncategorized ? [{ name: 'Sin categoría', n: uncategorized, color: '#ccd3df' }] : [])];
+  const slices = [...byCat.map((c, i) => ({ name: c.name, n: c.n, color: COLORS[i % COLORS.length] })), ...(uncategorized ? [{ name: 'Sin categoría', n: uncategorized, color: '#CBD3C7' }] : [])];
   let offset = 0;
   const gradient = slices.map(c => { const start = offset; offset += c.n / Math.max(1,total) * 100; return `${c.color} ${start}% ${offset}%`; }).join(', ');
   const recent = [...products].sort((a,b) => b.id-a.id).slice(0,5);
