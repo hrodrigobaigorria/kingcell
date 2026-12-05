@@ -323,10 +323,20 @@ export default function AdminPanel({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {form.image ? <img className={s.imgprev} src={form.image} alt="Vista previa del producto" /> : <span className={s.imagePlaceholder}><Icon name="box" /></span>}
                 <div style={{ flex: 1 }}>
-                  <label className={s.lnk} style={{ display: 'inline-block', marginBottom: 6 }}>
-                    {uploading ? 'Subiendo…' : 'Subir foto'}
-                    <input className={s.fileInput} type="file" accept="image/*" onChange={onFile} aria-label="Subir foto del producto" disabled={uploading || saving || !dbReady} />
-                  </label>
+                  <div style={{ display: 'flex', gap: 16, marginBottom: 6, alignItems: 'center' }}>
+                    <label className={s.lnk} style={{ display: 'inline-block' }}>
+                      {uploading ? 'Subiendo…' : 'Subir foto'}
+                      <input className={s.fileInput} type="file" accept="image/*" onChange={onFile} aria-label="Subir foto del producto" disabled={uploading || saving || !dbReady} />
+                    </label>
+                    <button
+                      type="button"
+                      className={s.lnk}
+                      title="Abre Google Imágenes con el nombre del producto. Copiá la URL de la foto que quieras y pegala abajo."
+                      onClick={() => window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent((form.name || form.brand || 'producto').trim())}`, '_blank', 'noopener')}
+                    >
+                      Buscar en Google
+                    </button>
+                  </div>
                   <input
                     className={s.input}
                     placeholder="o pegá una URL de imagen"
