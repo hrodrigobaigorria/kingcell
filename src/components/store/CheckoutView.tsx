@@ -11,6 +11,8 @@ const BANK_ALIAS = process.env.NEXT_PUBLIC_BANK_ALIAS || '';
 const BANK_CBU = process.env.NEXT_PUBLIC_BANK_CBU || '';
 const BANK_NAME = process.env.NEXT_PUBLIC_BANK_NAME || '';
 const BANK_ON = !!(BANK_ALIAS || BANK_CBU);
+// Mercado Envíos oculto hasta que la cuenta de MP lo tenga. Prender con NEXT_PUBLIC_ME_ENABLED=1.
+const ME_FEATURE = process.env.NEXT_PUBLIC_ME_ENABLED === '1';
 
 type Done = { id: number; next: string; whatsappUrl: string; payment: string };
 type Pay = 'mercadopago' | 'whatsapp' | 'transferencia';
@@ -41,7 +43,7 @@ export default function CheckoutView({
   const [err, setErr] = useState('');
   const [done, setDone] = useState<Done | null>(null);
 
-  const meAvailable = cfg.me.enabled && mpEnabled;
+  const meAvailable = ME_FEATURE && cfg.me.enabled && mpEnabled;
   const shipR = computeShipping(cfg, shipSel, cart.subtotal);
   const needsAddress = shipSel !== 'retiro' && shipSel !== 'me';
   const total = cart.total + shipR.cost;

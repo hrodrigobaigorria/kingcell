@@ -27,7 +27,7 @@ export default async function EnviosPage() {
   return (
     <AdminShell>
       <p className={s.pageIntro}>
-        Cómo se cobran los envíos en la tienda. El cliente elige una opción en el checkout (retiro, zona o Mercado Envíos).
+        Cómo se cobran los envíos en la tienda. El cliente elige una opción en el checkout (retiro o zona de envío).
       </p>
       <ShippingAdmin initial={cfg} />
     </AdminShell>

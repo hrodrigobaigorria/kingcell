@@ -4,6 +4,9 @@ import { useState } from 'react';
 import type { ShipConfig } from '@/lib/shipping/calc';
 import s from '@/app/admin/admin.module.css';
 
+// Mercado Envíos oculto hasta que la cuenta de MP lo tenga habilitado. Prender con NEXT_PUBLIC_ME_ENABLED=1.
+const ME_FEATURE = process.env.NEXT_PUBLIC_ME_ENABLED === '1';
+
 export default function ShippingAdmin({ initial }: { initial: ShipConfig }) {
   const [cfg, setCfg] = useState<ShipConfig>(initial);
   const [busy, setBusy] = useState(false);
@@ -71,7 +74,8 @@ export default function ShippingAdmin({ initial }: { initial: ShipConfig }) {
         </div>
       </div>
 
-      {/* Mercado Envíos */}
+      {/* Mercado Envíos (oculto salvo NEXT_PUBLIC_ME_ENABLED=1) */}
+      {ME_FEATURE && (
       <div className={s.card}>
         <div style={{ fontSize: 15, fontWeight: 750, marginBottom: 6 }}>Mercado Envíos</div>
         <p style={{ color: 'var(--ink2)', fontSize: 13, margin: '0 0 14px' }}>
@@ -100,6 +104,7 @@ export default function ShippingAdmin({ initial }: { initial: ShipConfig }) {
           </div>
         </div>
       </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <button type="button" className={s.add} onClick={save} disabled={busy}>
