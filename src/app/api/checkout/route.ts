@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createOrder, type CreatedOrder } from '@/lib/store/orders';
 import { getServerUser } from '@/lib/supabase/auth';
+import { createPreference, mpEnabled } from '@/lib/pay/mercadopago';
 import { money } from '@/lib/format';
 
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,22 @@ export async function POST(req: Request) {
   if (!res.ok || !res.order) return NextResponse.json({ error: res.error || 'No se pudo crear el pedido' }, { status: 400 });
 
   const o = res.order;
+
+  // Mercado Pago: crea la preferencia y redirige al checkout.
+  if (o.payment === 'mercadopago' && mpEnabled()) {
+    const base = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+    const pref = await createPreference({
+      orderId: o.id,
+      total: o.total,
+      title: `Pedido #${o.id} · Kingcell`,
+      base,
+      email: String(customer.email || '') || undefined,
+    });
+    if (pref.ok && pref.url) return NextResponse.json({ id: o.id, total: o.total, payment: o.payment, next: 'redirect', url: pref.url });
+    // Si MP falla, el pedido ya quedó registrado -> cae a confirmación (lo contactan).
+    return NextResponse.json({ id: o.id, total: o.total, payment: o.payment, next: 'confirm' });
+  }
+
   const wa = o.payment === 'whatsapp' ? waUrl(o) : '';
   const next = o.payment === 'whatsapp' && wa ? 'whatsapp' : 'confirm';
   return NextResponse.json({ id: o.id, total: o.total, payment: o.payment, next, whatsappUrl: wa });

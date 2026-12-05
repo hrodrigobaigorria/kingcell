@@ -105,3 +105,15 @@ export async function createOrder(
 
   return { ok: true, order: { id: order.id, subtotal, discount, shippingCost, total, payment, couponCode, lines } };
 }
+
+// Actualiza el pedido según el pago de Mercado Pago (lo llama el webhook). Idempotente.
+export async function applyMpPayment(orderId: number, mpStatus: string, mpPaymentId: string): Promise<boolean> {
+  const sb = supabaseAdmin();
+  if (!sb) return false;
+  // approved -> pagado; rejected/cancelled -> rechazado; resto -> pendiente.
+  const payment_status = mpStatus === 'approved' ? 'aprobado' : ['rejected', 'cancelled'].includes(mpStatus) ? 'rechazado' : 'pendiente';
+  const patch: Record<string, unknown> = { payment_status, mp_payment_id: mpPaymentId };
+  if (mpStatus === 'approved') patch.status = 'pagado';
+  const { error } = await sb.from('orders').update(patch).eq('id', orderId);
+  return !error;
+}

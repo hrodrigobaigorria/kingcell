@@ -3,6 +3,7 @@ import StoreHeader from '@/components/store/StoreHeader';
 import StoreFooter from '@/components/store/StoreFooter';
 import CheckoutView from '@/components/store/CheckoutView';
 import { getServerUser } from '@/lib/supabase/auth';
+import { mpEnabled } from '@/lib/pay/mercadopago';
 import s from '@/components/store/store.module.css';
 
 export const metadata: Metadata = { title: 'Checkout', robots: { index: false } };
@@ -15,7 +16,7 @@ export default async function CheckoutPage() {
       <StoreHeader />
       <main className={s.wrap}>
         <h1 className={s.pageH1}>Finalizar compra</h1>
-        <CheckoutView email={user?.email || ''} />
+        <CheckoutView email={user?.email || ''} mpEnabled={mpEnabled()} />
       </main>
       <StoreFooter />
     </>

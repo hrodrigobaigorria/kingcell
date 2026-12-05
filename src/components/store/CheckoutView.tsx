@@ -12,15 +12,16 @@ const BANK_NAME = process.env.NEXT_PUBLIC_BANK_NAME || '';
 const BANK_ON = !!(BANK_ALIAS || BANK_CBU);
 
 type Done = { id: number; next: string; whatsappUrl: string; payment: string };
+type Pay = 'mercadopago' | 'whatsapp' | 'transferencia';
 
-export default function CheckoutView({ email = '' }: { email?: string }) {
+export default function CheckoutView({ email = '', mpEnabled = false }: { email?: string; mpEnabled?: boolean }) {
   const cart = useCart();
   const [name, setName] = useState('');
   const [mail, setMail] = useState(email);
   const [phone, setPhone] = useState('');
   const [ship, setShip] = useState<'retiro' | 'envio'>('retiro');
   const [addr, setAddr] = useState({ street: '', city: '', province: '', zip: '', notes: '' });
-  const [pay, setPay] = useState<'whatsapp' | 'transferencia'>('whatsapp');
+  const [pay, setPay] = useState<Pay>(mpEnabled ? 'mercadopago' : 'whatsapp');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState<Done | null>(null);
@@ -46,6 +47,11 @@ export default function CheckoutView({ email = '' }: { email?: string }) {
       const j = await r.json();
       if (!r.ok) {
         setErr(j?.error || 'No se pudo crear el pedido');
+        return;
+      }
+      // Mercado Pago: redirigir al checkout (no limpiar el carrito hasta que vuelva aprobado).
+      if (j.next === 'redirect' && j.url) {
+        window.location.href = j.url;
         return;
       }
       cart.clear();
@@ -161,6 +167,12 @@ export default function CheckoutView({ email = '' }: { email?: string }) {
 
         <section className={s.coCard}>
           <h2>Pago</h2>
+          {mpEnabled && (
+            <label className={`${s.opt} ${pay === 'mercadopago' ? s.optOn : ''}`}>
+              <input type="radio" name="pay" checked={pay === 'mercadopago'} onChange={() => setPay('mercadopago')} />
+              <span><b>Mercado Pago</b><small>Tarjeta de crédito, débito, efectivo o dinero en cuenta</small></span>
+            </label>
+          )}
           <label className={`${s.opt} ${pay === 'whatsapp' ? s.optOn : ''}`}>
             <input type="radio" name="pay" checked={pay === 'whatsapp'} onChange={() => setPay('whatsapp')} />
             <span><b>Coordinar por WhatsApp</b><small>Confirmás el pedido y el pago con la tienda</small></span>
@@ -189,7 +201,7 @@ export default function CheckoutView({ email = '' }: { email?: string }) {
         <div className={`${s.sumRow} ${s.sumTotal}`}><span>Total</span><span>{money(cart.total)}</span></div>
         {err && <p className={s.fErr}>{err}</p>}
         <button type="submit" className={s.btnPrimary} disabled={busy}>
-          {busy ? 'Procesando...' : 'Confirmar pedido'}
+          {busy ? 'Procesando...' : pay === 'mercadopago' ? 'Ir a pagar' : 'Confirmar pedido'}
         </button>
         <Link href="/carrito" className={s.cartKeep}>Volver al carrito</Link>
       </aside>
