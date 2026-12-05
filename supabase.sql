@@ -246,3 +246,11 @@ create table if not exists public.import_opportunities (
 );
 create index if not exists import_opps_idx on public.import_opportunities (created_at desc);
 alter table public.import_opportunities enable row level security; -- service-role
+
+-- ---------- Configuración de la tienda (envíos, etc.) ----------
+create table if not exists public.store_settings (
+  key         text primary key,          -- 'shipping', etc.
+  value       jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+alter table public.store_settings enable row level security; -- se lee/escribe server-side (service-role)

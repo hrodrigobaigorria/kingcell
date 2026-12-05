@@ -55,6 +55,13 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M10 9l4 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
     </svg>
   ),
+  envios: (
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M3 7h11v8H3zM14 10h4l3 3v2h-7z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="7.5" cy="17" r="1.6" stroke="currentColor" strokeWidth="1.8" />
+      <circle cx="17.5" cy="17" r="1.6" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  ),
 };
 
 type Item = { key: string; label: string; href: string; soon?: boolean };
@@ -65,6 +72,7 @@ const NAV: Item[] = [
   { key: 'categorias', label: 'Categorías', href: '/admin/categorias' },
   { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos' },
   { key: 'cupones', label: 'Cupones', href: '/admin/cupones' },
+  { key: 'envios', label: 'Envíos', href: '/admin/envios' },
   { key: 'ajustes', label: 'Ajustes', href: '/admin/ajustes' },
 ];
 
@@ -75,6 +83,7 @@ const TITLES: Record<string, string> = {
   '/admin/categorias': 'Categorías',
   '/admin/pedidos': 'Pedidos',
   '/admin/cupones': 'Cupones',
+  '/admin/envios': 'Envíos',
   '/admin/ajustes': 'Ajustes',
 };
 

@@ -28,13 +28,14 @@ function waUrl(order: CreatedOrder): string {
 export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const customer = b?.customer || {};
-  const shippingMethod = String(b?.shippingMethod || 'retiro');
+  const shipSel = String(b?.shipSel || 'retiro');
 
   // Validación mínima.
   if (!String(customer.name || '').trim()) return NextResponse.json({ error: 'Ingresá tu nombre' }, { status: 400 });
   if (!String(customer.phone || '').trim() && !String(customer.email || '').trim())
     return NextResponse.json({ error: 'Dejá un teléfono o email de contacto' }, { status: 400 });
-  if (shippingMethod === 'envio' && (!String(b?.shipping?.street || '').trim() || !String(b?.shipping?.city || '').trim()))
+  // La dirección es obligatoria para envío por zona propia. Para Mercado Envíos (me) la carga el comprador en MP.
+  if (shipSel !== 'retiro' && shipSel !== 'me' && (!String(b?.shipping?.street || '').trim() || !String(b?.shipping?.city || '').trim()))
     return NextResponse.json({ error: 'Completá la dirección de envío' }, { status: 400 });
 
   const user = await getServerUser();
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
     items: Array.isArray(b?.items) ? b.items : [],
     couponCode: String(b?.couponCode || ''),
     payment: String(b?.payment || 'whatsapp'),
-    shippingMethod,
+    shipSel,
     customer: { name: customer.name, email: customer.email, phone: customer.phone },
     shipping: b?.shipping || {},
     userId: user?.id || null,
@@ -54,12 +55,15 @@ export async function POST(req: Request) {
   // Mercado Pago: crea la preferencia y redirige al checkout.
   if (o.payment === 'mercadopago' && mpEnabled()) {
     const base = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+    const goods = Math.max(0, o.total - o.shippingCost); // productos (subtotal - descuento); el envío va aparte
     const pref = await createPreference({
       orderId: o.id,
-      total: o.total,
+      goods,
+      shipCost: res.me2 ? 0 : o.shippingCost, // envío propio fijo -> shipments not_specified
       title: `Pedido #${o.id} · Kingcell`,
       base,
       email: String(customer.email || '') || undefined,
+      me2: res.me2, // Mercado Envíos: MP calcula el costo del envío
     });
     if (pref.ok && pref.url) return NextResponse.json({ id: o.id, total: o.total, payment: o.payment, next: 'redirect', url: pref.url });
     // Si MP falla, el pedido ya quedó registrado -> cae a confirmación (lo contactan).

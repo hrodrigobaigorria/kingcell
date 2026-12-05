@@ -12,17 +12,19 @@ export type MpItem = { title: string; quantity: number; unit_price: number };
 
 export async function createPreference(opts: {
   orderId: number;
-  total: number;
+  goods: number; // precio de los productos (subtotal - descuento). El envío va aparte en shipments.
+  shipCost?: number; // envío propio con costo fijo -> shipments.mode "not_specified"
   title: string;
   base: string;
   email?: string;
+  me2?: { dimensions: string; originZip: string }; // Mercado Envíos: MP calcula el costo del envío
 }): Promise<{ ok: boolean; url?: string; error?: string }> {
   const token = process.env.MP_ACCESS_TOKEN;
   if (!token) return { ok: false, error: 'Mercado Pago no está configurado' };
 
   const base = opts.base.replace(/\/$/, '');
   const isHttps = base.startsWith('https://');
-  // Un solo ítem por el total autoritativo (ya incluye descuento + envío). El cliente ya vio el detalle.
+  // El ítem lleva SOLO los productos; el envío va en shipments (línea aparte en el checkout de MP).
   const body: Record<string, unknown> = {
     items: [
       {
@@ -30,7 +32,7 @@ export async function createPreference(opts: {
         title: opts.title.slice(0, 250),
         quantity: 1,
         currency_id: 'ARS',
-        unit_price: Math.round(opts.total),
+        unit_price: Math.round(opts.goods),
       },
     ],
     external_reference: String(opts.orderId),
@@ -45,6 +47,14 @@ export async function createPreference(opts: {
   };
   // auto_return solo con https (MP lo rechaza con http/localhost). En local cae al botón "volver".
   if (isHttps) body.auto_return = 'approved';
+
+  if (opts.me2) {
+    // Mercado Envíos: el comprador elige el correo y MP calcula el costo. El origen sale de la cuenta ME.
+    body.shipments = { mode: 'me2', dimensions: opts.me2.dimensions, local_pickup: false };
+  } else if (opts.shipCost && opts.shipCost > 0) {
+    // Envío propio con costo fijo: MP lo muestra como "Envío $X" aparte y lo suma al cobro.
+    body.shipments = { mode: 'not_specified', cost: Math.round(opts.shipCost) };
+  }
 
   try {
     const r = await fetch(`${MP_API}/checkout/preferences`, {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/lib/cart';
 import { money } from '@/lib/format';
+import { computeShipping, type ShipConfig } from '@/lib/shipping/calc';
 import s from './store.module.css';
 
 const BANK_ALIAS = process.env.NEXT_PUBLIC_BANK_ALIAS || '';
@@ -14,17 +15,42 @@ const BANK_ON = !!(BANK_ALIAS || BANK_CBU);
 type Done = { id: number; next: string; whatsappUrl: string; payment: string };
 type Pay = 'mercadopago' | 'whatsapp' | 'transferencia';
 
-export default function CheckoutView({ email = '', mpEnabled = false }: { email?: string; mpEnabled?: boolean }) {
+function initialSel(cfg: ShipConfig): string {
+  if (cfg.pickup) return 'retiro';
+  if (cfg.zones[0]) return cfg.zones[0].id;
+  return 'retiro';
+}
+
+export default function CheckoutView({
+  email = '',
+  mpEnabled = false,
+  cfg,
+}: {
+  email?: string;
+  mpEnabled?: boolean;
+  cfg: ShipConfig;
+}) {
   const cart = useCart();
   const [name, setName] = useState('');
   const [mail, setMail] = useState(email);
   const [phone, setPhone] = useState('');
-  const [ship, setShip] = useState<'retiro' | 'envio'>('retiro');
+  const [shipSel, setShipSel] = useState<string>(() => initialSel(cfg));
   const [addr, setAddr] = useState({ street: '', city: '', province: '', zip: '', notes: '' });
   const [pay, setPay] = useState<Pay>(mpEnabled ? 'mercadopago' : 'whatsapp');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState<Done | null>(null);
+
+  const meAvailable = cfg.me.enabled && mpEnabled;
+  const shipR = computeShipping(cfg, shipSel, cart.subtotal);
+  const needsAddress = shipSel !== 'retiro' && shipSel !== 'me';
+  const total = cart.total + shipR.cost;
+  const freeApplies = cfg.freeOver > 0 && cart.subtotal >= cfg.freeOver;
+
+  function pickShip(sel: string) {
+    setShipSel(sel);
+    if (sel === 'me') setPay('mercadopago'); // Mercado Envíos requiere pagar con MP
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -39,9 +65,9 @@ export default function CheckoutView({ email = '', mpEnabled = false }: { email?
           items: cart.lines.map((l) => ({ id: l.product.id, qty: l.qty })),
           couponCode: cart.coupon?.code || '',
           payment: pay,
-          shippingMethod: ship,
+          shipSel,
           customer: { name, email: mail, phone },
-          shipping: ship === 'envio' ? addr : {},
+          shipping: needsAddress ? addr : {},
         }),
       });
       const j = await r.json();
@@ -49,9 +75,7 @@ export default function CheckoutView({ email = '', mpEnabled = false }: { email?
         setErr(j?.error || 'No se pudo crear el pedido');
         return;
       }
-      // Mercado Pago: NO vaciar el carrito acá. Si no paga (o quiere agregar algo más y vuelve),
-      // tiene que seguir teniendo sus productos. El carrito se vacía solo al confirmarse el pago
-      // (en /pago/retorno con status=approved). Mantenerlo intacto habilita el aviso de "carrito abandonado".
+      // Mercado Pago: NO vaciar el carrito acá (se vacía solo al confirmarse el pago en /pago/retorno).
       if (j.next === 'redirect' && j.url) {
         window.location.href = j.url;
         return;
@@ -131,16 +155,30 @@ export default function CheckoutView({ email = '', mpEnabled = false }: { email?
 
         <section className={s.coCard}>
           <h2>Entrega</h2>
-          <label className={`${s.opt} ${ship === 'retiro' ? s.optOn : ''}`}>
-            <input type="radio" name="ship" checked={ship === 'retiro'} onChange={() => setShip('retiro')} />
-            <span><b>Retiro en el local</b><small>Sin costo · coordinamos horario</small></span>
-          </label>
-          <label className={`${s.opt} ${ship === 'envio' ? s.optOn : ''}`}>
-            <input type="radio" name="ship" checked={ship === 'envio'} onChange={() => setShip('envio')} />
-            <span><b>Envío a domicilio</b><small>Coordinamos el costo según la zona</small></span>
-          </label>
-          {ship === 'envio' && (
-            <div className={s.coFields}>
+
+          {cfg.pickup && (
+            <label className={`${s.opt} ${shipSel === 'retiro' ? s.optOn : ''}`}>
+              <input type="radio" name="ship" checked={shipSel === 'retiro'} onChange={() => pickShip('retiro')} />
+              <span><b>Retiro en el local</b><small>Sin costo · coordinamos horario</small></span>
+            </label>
+          )}
+
+          {cfg.zones.map((z) => (
+            <label key={z.id} className={`${s.opt} ${shipSel === z.id ? s.optOn : ''}`}>
+              <input type="radio" name="ship" checked={shipSel === z.id} onChange={() => pickShip(z.id)} />
+              <span><b>Envío a {z.name}</b><small>{freeApplies || z.cost === 0 ? 'Gratis' : money(z.cost)}</small></span>
+            </label>
+          ))}
+
+          {meAvailable && (
+            <label className={`${s.opt} ${shipSel === 'me' ? s.optOn : ''}`}>
+              <input type="radio" name="ship" checked={shipSel === 'me'} onChange={() => pickShip('me')} />
+              <span><b>Mercado Envíos</b><small>Elegís el correo y el costo al pagar con Mercado Pago</small></span>
+            </label>
+          )}
+
+          {needsAddress && (
+            <div className={s.coFields} style={{ marginTop: 12 }}>
               <div>
                 <label className={s.fLabel}>Dirección</label>
                 <input className={s.fInput} value={addr.street} onChange={(e) => setAddr({ ...addr, street: e.target.value })} required />
@@ -164,6 +202,9 @@ export default function CheckoutView({ email = '', mpEnabled = false }: { email?
                 <input className={s.fInput} value={addr.notes} onChange={(e) => setAddr({ ...addr, notes: e.target.value })} />
               </div>
             </div>
+          )}
+          {shipSel === 'me' && (
+            <p className={s.sumNote} style={{ marginTop: 10 }}>La dirección la cargás en Mercado Pago al elegir el correo.</p>
           )}
         </section>
 
@@ -200,7 +241,11 @@ export default function CheckoutView({ email = '', mpEnabled = false }: { email?
         {cart.discount > 0 && (
           <div className={`${s.sumRow} ${s.sumDisc}`}><span>Descuento</span><span>− {money(cart.discount)}</span></div>
         )}
-        <div className={`${s.sumRow} ${s.sumTotal}`}><span>Total</span><span>{money(cart.total)}</span></div>
+        <div className={s.sumRow}>
+          <span>Envío</span>
+          <span>{shipR.me ? 'Se calcula en MP' : shipR.cost === 0 ? 'Gratis' : money(shipR.cost)}</span>
+        </div>
+        <div className={`${s.sumRow} ${s.sumTotal}`}><span>Total</span><span>{money(total)}</span></div>
         {err && <p className={s.fErr}>{err}</p>}
         <button type="submit" className={s.btnPrimary} disabled={busy}>
           {busy ? 'Procesando...' : pay === 'mercadopago' ? 'Ir a pagar' : 'Confirmar pedido'}

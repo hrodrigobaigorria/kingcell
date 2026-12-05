@@ -42,10 +42,9 @@ export default function OrdersAdmin({ initial }: { initial: AdminOrder[] }) {
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       {orders.map((o) => {
-        const sh = o.shipping as { method?: string; street?: string; city?: string; province?: string; zip?: string; notes?: string };
-        const addr = sh?.method === 'envio'
-          ? [sh.street, sh.city, sh.province, sh.zip].filter(Boolean).join(', ')
-          : 'Retiro en el local';
+        const sh = o.shipping as { label?: string; selection?: string; street?: string; city?: string; province?: string; zip?: string; notes?: string };
+        const method = sh?.label || (sh?.selection === 'retiro' ? 'Retiro en el local' : 'Envío');
+        const addr = [sh?.street, sh?.city, sh?.province, sh?.zip].filter(Boolean).join(', ');
         return (
           <div key={o.id} className={s.card}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -74,7 +73,8 @@ export default function OrdersAdmin({ initial }: { initial: AdminOrder[] }) {
               </div>
               <div>
                 <div style={lbl}>Entrega</div>
-                <div style={val}>{addr}</div>
+                <div style={val}>{method}</div>
+                {addr ? <div style={{ ...lbl, marginTop: 2 }}>{addr}</div> : null}
                 {sh?.notes ? <div style={{ ...lbl, marginTop: 2 }}>{sh.notes}</div> : null}
               </div>
             </div>
