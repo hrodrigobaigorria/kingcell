@@ -5,6 +5,7 @@ import type { Category, Product } from '@/lib/types';
 import { money, discountPct } from '@/lib/format';
 import s from '@/app/admin/admin.module.css';
 import Icon from './AdminIcon';
+import ImageSearchPicker from './ImageSearchPicker';
 
 type Form = {
   id: number | null;
@@ -49,6 +50,7 @@ export default function AdminPanel({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [formErr, setFormErr] = useState('');
+  const [imgSearch, setImgSearch] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -328,14 +330,7 @@ export default function AdminPanel({
                       {uploading ? 'Subiendo…' : 'Subir foto'}
                       <input className={s.fileInput} type="file" accept="image/*" onChange={onFile} aria-label="Subir foto del producto" disabled={uploading || saving || !dbReady} />
                     </label>
-                    <button
-                      type="button"
-                      className={s.lnk}
-                      title="Abre Google Imágenes con el nombre del producto. Copiá la URL de la foto que quieras y pegala abajo."
-                      onClick={() => window.open(`https://www.google.com/search?tbm=isch&q=${encodeURIComponent((form.name || form.brand || 'producto').trim())}`, '_blank', 'noopener')}
-                    >
-                      Buscar en Google
-                    </button>
+                    <button type="button" className={s.lnk} onClick={() => setImgSearch(true)}>Buscar imagen</button>
                   </div>
                   <input
                     className={s.input}
@@ -346,6 +341,14 @@ export default function AdminPanel({
                   />
                 </div>
               </div>
+
+              {imgSearch && (
+                <ImageSearchPicker
+                  initialQuery={form.name || form.brand}
+                  onPick={(url) => setForm((f) => (f ? { ...f, image: url } : f))}
+                  onClose={() => setImgSearch(false)}
+                />
+              )}
 
               <h3 className={s.formSection}>Información del producto</h3>
               {field(
