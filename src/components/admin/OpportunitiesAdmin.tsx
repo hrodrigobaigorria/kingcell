@@ -17,17 +17,19 @@ export default function OpportunitiesAdmin({ initial, aiOn }: { initial: Opportu
   const [dolar, setDolar] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [trends, setTrends] = useState<string[]>([]);
+  const [trendsBusy, setTrendsBusy] = useState(false);
+  const [trendsLoaded, setTrendsLoaded] = useState(false);
 
-  async function generate(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy || !niche.trim()) return;
+  async function doGenerate(nicheValue: string) {
+    if (busy || !nicheValue.trim()) return;
     setBusy(true);
     setErr('');
     try {
       const r = await fetch('/api/admin/opportunities', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ niche, dolar: Number(dolar) || 0 }),
+        body: JSON.stringify({ niche: nicheValue, dolar: Number(dolar) || 0 }),
       });
       const j = await r.json();
       if (!r.ok) {
@@ -40,6 +42,32 @@ export default function OpportunitiesAdmin({ initial, aiOn }: { initial: Opportu
     } finally {
       setBusy(false);
     }
+  }
+
+  function generate(e: React.FormEvent) {
+    e.preventDefault();
+    doGenerate(niche);
+  }
+
+  async function loadTrends() {
+    if (trendsBusy) return;
+    setTrendsBusy(true);
+    setErr('');
+    try {
+      const r = await fetch('/api/admin/trends');
+      const j = await r.json();
+      setTrends(j?.trends || []);
+      setTrendsLoaded(true);
+    } catch {
+      setErr('No se pudieron traer las tendencias');
+    } finally {
+      setTrendsBusy(false);
+    }
+  }
+
+  function analyzeTrend(t: string) {
+    setNiche(t);
+    doGenerate(t);
   }
 
   async function del(id: number) {
@@ -61,6 +89,40 @@ export default function OpportunitiesAdmin({ initial, aiOn }: { initial: Opportu
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
+      <div className={s.card}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 750 }}>Tendencias de MercadoLibre</div>
+            <p style={{ color: 'var(--ink2)', fontSize: 13, margin: '4px 0 0' }}>
+              Lo que más se busca hoy en MercadoLibre Argentina, filtrado a tecnología. Tocá una para analizarla como oportunidad.
+            </p>
+          </div>
+          <button type="button" className={s.btn} onClick={loadTrends} disabled={trendsBusy}>
+            {trendsBusy ? 'Cargando…' : trendsLoaded ? 'Actualizar' : 'Ver tendencias'}
+          </button>
+        </div>
+        {trendsLoaded && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+            {trends.length === 0 ? (
+              <span className={s.empty}>No se pudieron traer tendencias ahora. Probá de nuevo más tarde.</span>
+            ) : (
+              trends.map((t, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => analyzeTrend(t)}
+                  disabled={busy}
+                  title={`Analizar "${t}" como oportunidad`}
+                  style={{ padding: '7px 13px', borderRadius: 999, border: '1px solid var(--line)', background: 'var(--accent-tint)', color: 'var(--accent)', fontSize: 13, fontWeight: 600, cursor: busy ? 'wait' : 'pointer' }}
+                >
+                  {t}
+                </button>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+
       <form className={s.card} onSubmit={generate}>
         <div style={{ fontSize: 15, fontWeight: 750, marginBottom: 4 }}>Buscar oportunidades de importación</div>
         <p style={{ color: 'var(--ink2)', fontSize: 13, margin: '0 0 14px' }}>
