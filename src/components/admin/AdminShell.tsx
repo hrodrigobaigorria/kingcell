@@ -49,6 +49,12 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   ),
+  cupones: (
+    <svg viewBox="0 0 24 24" fill="none">
+      <path d="M3 9a2 2 0 0 0 2-2V5h14v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2v2H5v-2a2 2 0 0 0-2-2V9Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d="M10 9l4 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  ),
 };
 
 type Item = { key: string; label: string; href: string; soon?: boolean };
@@ -57,7 +63,8 @@ const NAV: Item[] = [
   { key: 'productos', label: 'Productos', href: '/admin/productos' },
   { key: 'importar', label: 'Importar', href: '/admin/importar' },
   { key: 'categorias', label: 'Categorías', href: '/admin/categorias' },
-  { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos', soon: true },
+  { key: 'pedidos', label: 'Pedidos', href: '/admin/pedidos' },
+  { key: 'cupones', label: 'Cupones', href: '/admin/cupones' },
   { key: 'ajustes', label: 'Ajustes', href: '/admin/ajustes' },
 ];
 
@@ -67,6 +74,7 @@ const TITLES: Record<string, string> = {
   '/admin/importar': 'Importar productos',
   '/admin/categorias': 'Categorías',
   '/admin/pedidos': 'Pedidos',
+  '/admin/cupones': 'Cupones',
   '/admin/ajustes': 'Ajustes',
 };
 

@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Product, CartLine } from '@/lib/types';
+import { type Coupon, computeDiscount } from '@/lib/store/coupon-calc';
 
 type Toast = { msg: string; n: number };
 
@@ -17,6 +18,11 @@ type CartCtx = {
   lines: CartLine[];
   count: number;
   subtotal: number;
+  coupon: Coupon | null;
+  discount: number;
+  total: number;
+  applyCoupon: (c: Coupon) => void;
+  removeCoupon: () => void;
   add: (p: Product) => void;
   setQty: (id: number, delta: number) => void;
   remove: (id: number) => void;
@@ -30,9 +36,11 @@ type CartCtx = {
 
 const Ctx = createContext<CartCtx | null>(null);
 const KEY = 'kc_cart_v1';
+const COUPON_KEY = 'kc_coupon_v1';
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -47,6 +55,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const raw = localStorage.getItem(KEY);
       if (raw) setLines(JSON.parse(raw));
+      const rawC = localStorage.getItem(COUPON_KEY);
+      if (rawC) setCoupon(JSON.parse(rawC));
     } catch {
       /* ignore */
     }
@@ -58,10 +68,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!loaded) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(lines));
+      if (coupon) localStorage.setItem(COUPON_KEY, JSON.stringify(coupon));
+      else localStorage.removeItem(COUPON_KEY);
     } catch {
       /* ignore */
     }
-  }, [lines, loaded]);
+  }, [lines, coupon, loaded]);
+
+  const applyCoupon = useCallback((c: Coupon) => setCoupon(c), []);
+  const removeCoupon = useCallback(() => setCoupon(null), []);
 
   const add = useCallback(
     (p: Product) => {
@@ -93,16 +108,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (id: number) => setLines((prev) => prev.filter((l) => l.product.id !== id)),
     [],
   );
-  const clear = useCallback(() => setLines([]), []);
+  const clear = useCallback(() => {
+    setLines([]);
+    setCoupon(null);
+  }, []);
 
   const count = lines.reduce((a, l) => a + l.qty, 0);
   const subtotal = lines.reduce((a, l) => a + l.product.price * l.qty, 0);
+  const discount = coupon ? computeDiscount(coupon, subtotal, lines) : 0;
+  const total = Math.max(0, subtotal - discount);
 
   const value = useMemo<CartCtx>(
     () => ({
       lines,
       count,
       subtotal,
+      coupon,
+      discount,
+      total,
+      applyCoupon,
+      removeCoupon,
       add,
       setQty,
       remove,
@@ -113,7 +138,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       toast,
       notify,
     }),
-    [lines, count, subtotal, add, setQty, remove, clear, open, toast, notify],
+    [lines, count, subtotal, coupon, discount, total, applyCoupon, removeCoupon, add, setQty, remove, clear, open, toast, notify],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

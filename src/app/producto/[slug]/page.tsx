@@ -7,6 +7,9 @@ import { CATEGORIES } from '@/lib/data/catalog';
 import StoreHeader from '@/components/store/StoreHeader';
 import StoreFooter from '@/components/store/StoreFooter';
 import AddToCart from '@/components/store/AddToCart';
+import FavoriteButton from '@/components/store/FavoriteButton';
+import { getServerUser } from '@/lib/supabase/auth';
+import { getFavoriteIds } from '@/lib/store/account';
 import s from '@/components/store/store.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +38,9 @@ export default async function ProductoPage({ params }: { params: { slug: string 
   if (!p) notFound();
   const off = discountPct(p.price, p.oldPrice);
   const catName = CATEGORIES.find((c) => c.id === p.category)?.name || p.category;
+
+  const user = await getServerUser().catch(() => null);
+  const favIds = user ? await getFavoriteIds(user.id).catch(() => []) : [];
 
   const ld = {
     '@context': 'https://schema.org',
@@ -85,6 +91,7 @@ export default async function ProductoPage({ params }: { params: { slug: string 
               <b>{p.cuotas} cuotas sin interés</b> de {money(p.price / p.cuotas)}
             </div>
             <AddToCart product={p} />
+            <FavoriteButton productId={p.id} initial={favIds.includes(p.id)} loggedIn={!!user} />
             <ul className={s.pdSpecs}>
               {p.freeShipping && spec('Envío gratis, llega en el día en CABA y GBA')}
               {spec('Garantía oficial 12 meses')}
