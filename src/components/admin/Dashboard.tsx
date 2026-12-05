@@ -4,7 +4,7 @@ import { money } from '@/lib/format';
 import Icon from './AdminIcon';
 import s from '@/app/admin/admin.module.css';
 
-const COLORS = ['#2358ed', '#7798ff', '#42b8a0', '#f3b554', '#9b83e8', '#8aa2bc', '#c1cee2', '#e3e9f2'];
+const COLORS = ['#4E6540', '#A8C58A', '#42b8a0', '#f3b554', '#9b83e8', '#8aa2bc', '#c1cee2', '#e3e9f2'];
 
 export default function Dashboard({ products, categories, dbReady }: { products: Product[]; categories: Category[]; dbReady: boolean }) {
   const total = products.length;

@@ -13,31 +13,31 @@ const PHONE = (
   </svg>
 );
 
-export default function StoreHeader() {
+export default function StoreHeader({ checkout = false }: { checkout?: boolean }) {
   const { count } = useCart();
   return (
     <header className={s.header}>
-      <div className={s.headRow}>
+      <div className={`${s.headRow} ${checkout ? s.checkoutHeadRow : ''}`}>
         <Link href="/" className={s.logo}>
           <span>Kingcell</span>
           {PHONE}
         </Link>
         <div className={s.spacer} />
-        <Link href="/cuenta" className={s.hact}>
+        {!checkout && <Link href="/cuenta" className={s.hact}>
           <svg viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.8" />
             <path d="M4 20c0-4 4-6 8-6s8 2 8 6" stroke="currentColor" strokeWidth="1.8" />
           </svg>
           <span>Mi cuenta</span>
-        </Link>
-        <Link href="/carrito" className={s.hact} aria-label="Carrito">
+        </Link>}
+        <Link href="/carrito" className={s.hact} aria-label={checkout ? 'Volver al carrito' : 'Carrito'}>
           <svg viewBox="0 0 24 24" fill="none">
             <path d="M3 3h2l3 13h10l3-10H6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             <circle cx="9" cy="21" r="1.4" fill="currentColor" />
             <circle cx="18" cy="21" r="1.4" fill="currentColor" />
           </svg>
-          <span>Carrito</span>
-          {count > 0 && <em className={s.cnt} style={{ fontStyle: 'normal' }}>{count}</em>}
+          <span>{checkout ? 'Volver al carrito' : 'Carrito'}</span>
+          {!checkout && count > 0 && <em className={s.cnt} style={{ fontStyle: 'normal' }}>{count}</em>}
         </Link>
       </div>
     </header>

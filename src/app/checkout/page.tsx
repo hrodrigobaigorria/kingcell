@@ -5,7 +5,7 @@ import CheckoutView from '@/components/store/CheckoutView';
 import { getServerUser } from '@/lib/supabase/auth';
 import { mpEnabled } from '@/lib/pay/mercadopago';
 import { getShippingConfig } from '@/lib/shipping/store';
-import s from '@/components/store/store.module.css';
+import s from '@/components/store/checkout.module.css';
 
 export const metadata: Metadata = { title: 'Checkout', robots: { index: false } };
 export const dynamic = 'force-dynamic';
@@ -17,9 +17,8 @@ export default async function CheckoutPage() {
   ]);
   return (
     <>
-      <StoreHeader />
-      <main className={s.wrap}>
-        <h1 className={s.pageH1}>Finalizar compra</h1>
+      <StoreHeader checkout />
+      <main className={s.page}>
         <CheckoutView email={user?.email || ''} mpEnabled={mpEnabled()} cfg={cfg} />
       </main>
       <StoreFooter />

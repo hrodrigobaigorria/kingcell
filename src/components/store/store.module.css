@@ -221,8 +221,8 @@
 }
 .btnPrimary {
   flex: 1;
-  background: var(--brand);
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-fg);
   font-weight: 750;
   padding: 15px;
   border-radius: 12px;
@@ -234,7 +234,7 @@
   cursor: pointer;
 }
 .btnPrimary:hover {
-  background: var(--brand-ink);
+  background: var(--action-hover);
 }
 .btnPrimary:disabled {
   opacity: 0.5;
@@ -405,8 +405,8 @@
   resize: vertical;
 }
 .fBtn {
-  background: var(--brand);
-  color: #fff;
+  background: var(--action-bg);
+  color: var(--action-fg);
   font-weight: 750;
   padding: 13px;
   border-radius: 11px;
@@ -415,7 +415,7 @@
   margin-top: 4px;
 }
 .fBtn:hover {
-  background: var(--brand-ink);
+  background: var(--action-hover);
 }
 .fBtn:disabled {
   opacity: 0.6;
@@ -1102,4 +1102,16 @@
   .coRow {
     grid-template-columns: 1fr;
   }
+}
+
+/* Checkout: keep the brand and a single route back to the cart. */
+.checkoutHeadRow { max-width:1200px; padding:18px 28px; min-height:76px; }
+.checkoutHeadRow .logo { font-size:25px; }
+.checkoutHeadRow .logo svg { width:26px; height:26px; }
+.checkoutHeadRow .hact { padding:8px 0 8px 12px; font-size:13px; white-space:nowrap; }
+@media(max-width:520px) {
+  .checkoutHeadRow { padding:14px 16px; gap:10px; min-height:68px; }
+  .checkoutHeadRow .logo { font-size:23px; }
+  .checkoutHeadRow .hact { font-size:12px; gap:6px; padding-left:0; }
+  .checkoutHeadRow .hact svg { width:18px; height:18px; }
 }
