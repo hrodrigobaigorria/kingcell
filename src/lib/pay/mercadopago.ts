@@ -21,8 +21,9 @@ export async function createPreference(opts: {
   if (!token) return { ok: false, error: 'Mercado Pago no está configurado' };
 
   const base = opts.base.replace(/\/$/, '');
+  const isHttps = base.startsWith('https://');
   // Un solo ítem por el total autoritativo (ya incluye descuento + envío). El cliente ya vio el detalle.
-  const body = {
+  const body: Record<string, unknown> = {
     items: [
       {
         id: `order-${opts.orderId}`,
@@ -39,10 +40,11 @@ export async function createPreference(opts: {
       failure: `${base}/pago/retorno`,
       pending: `${base}/pago/retorno`,
     },
-    auto_return: 'approved',
     notification_url: `${base}/api/pay/webhook`,
     statement_descriptor: 'KINGCELL',
   };
+  // auto_return solo con https (MP lo rechaza con http/localhost). En local cae al botón "volver".
+  if (isHttps) body.auto_return = 'approved';
 
   try {
     const r = await fetch(`${MP_API}/checkout/preferences`, {

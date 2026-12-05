@@ -49,7 +49,9 @@ export default function CheckoutView({ email = '', mpEnabled = false }: { email?
         setErr(j?.error || 'No se pudo crear el pedido');
         return;
       }
-      // Mercado Pago: redirigir al checkout (no limpiar el carrito hasta que vuelva aprobado).
+      // Mercado Pago: NO vaciar el carrito acá. Si no paga (o quiere agregar algo más y vuelve),
+      // tiene que seguir teniendo sus productos. El carrito se vacía solo al confirmarse el pago
+      // (en /pago/retorno con status=approved). Mantenerlo intacto habilita el aviso de "carrito abandonado".
       if (j.next === 'redirect' && j.url) {
         window.location.href = j.url;
         return;

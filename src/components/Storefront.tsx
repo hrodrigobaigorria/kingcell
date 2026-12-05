@@ -5,6 +5,7 @@ import type { Category, Product } from '@/lib/types';
 import { money, discountPct, stars } from '@/lib/format';
 import { useCart } from '@/lib/cart';
 import ProductCard from '@/components/ProductCard';
+import AccountLink from '@/components/store/AccountLink';
 
 type SortKey = 'rel' | 'low' | 'high' | 'disc' | 'rate';
 const WA = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '';
@@ -140,17 +141,8 @@ export default function Storefront({
 
   function checkout() {
     if (!cart.lines.length) return;
-    const txt = cart.lines
-      .map((l) => `• ${l.qty}x ${l.product.name} — ${money(l.product.price * l.qty)}`)
-      .join('\n');
-    const msg = `¡Hola Kingcell! Quiero hacer este pedido:\n\n${txt}\n\nTotal: ${money(
-      cart.subtotal,
-    )}`;
-    if (!WA) {
-      cart.notify('Configurá el número de WhatsApp');
-      return;
-    }
-    window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`, '_blank');
+    // Va a la pantalla de checkout, donde se elige el pago (Mercado Pago, WhatsApp o transferencia).
+    window.location.href = '/checkout';
   }
 
   // ----- chips activos -----
@@ -227,15 +219,7 @@ export default function Storefront({
                 </svg>
               )}
             </button>
-            <a className="iconbtn acctcol" href="/cuenta" onClick={(e) => e.preventDefault()}>
-              <svg viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.8" />
-                <path d="M4 20c0-4 4-6 8-6s8 2 8 6" stroke="currentColor" strokeWidth="1.8" />
-              </svg>
-              <span>
-                <small>Hola,</small>Ingresá
-              </span>
-            </a>
+            <AccountLink />
             <button className="iconbtn" aria-label={`${favs.size} favoritos`}>
               <svg viewBox="0 0 24 24" fill="none">
                 <path d="M12 20s-7-4.3-7-9.3A4 4 0 0 1 12 7a4 4 0 0 1 7 3.7C19 15.7 12 20 12 20Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
@@ -577,11 +561,11 @@ export default function Storefront({
               <b>Total</b>
               <span className="amt num">{money(cart.subtotal)}</span>
             </div>
-            <button className="checkout wa" onClick={checkout}>
-              <svg viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2Zm5.6 14.2c-.2.6-1.2 1.2-1.7 1.2-.4 0-1 .1-3.3-.8-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1-1.4-1-2.6 0-1.3.6-1.9.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.2.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.2.1.4.1.6-.1l.7-.9c.2-.2.4-.2.6-.1l1.9.9c.2.1.4.2.4.3.1.1.1.6-.1 1.2Z" />
+            <button className="checkout" onClick={checkout}>
+              Finalizar compra
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              Finalizar compra por WhatsApp
             </button>
             <div className="ship-note">✓ Llega gratis mañana comprando ahora</div>
           </div>
