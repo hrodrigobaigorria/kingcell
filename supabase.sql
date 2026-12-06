@@ -14,6 +14,7 @@ create table if not exists public.products (
   price         numeric not null default 0,
   old_price     numeric not null default 0,
   image         text not null default '',
+  images        jsonb not null default '[]',  -- fotos SECUNDARIAS (la principal es image); galeria = [image, ...images]
   tag           text,                      -- 'top' | 'deal' | null
   free_shipping boolean not null default true,
   cuotas        int not null default 12,
@@ -21,12 +22,19 @@ create table if not exists public.products (
   reviews       int not null default 0,
   stock         int not null default 0,
   active        boolean not null default true,
+  sku           text not null default '',   -- codigo del proveedor (para actualizar precios al re-importar)
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
 );
 
+-- Para tablas ya creadas: agrega la columna sku si falta.
+alter table public.products add column if not exists sku text not null default '';
+-- Fotos secundarias (galeria de >=3 fotos por producto).
+alter table public.products add column if not exists images jsonb not null default '[]';
+
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_active_idx on public.products (active);
+create index if not exists products_sku_idx on public.products (sku) where sku <> '';
 
 -- updated_at automatico en cada UPDATE
 create or replace function public.touch_updated_at() returns trigger as $$

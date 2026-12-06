@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isAdmin } from '@/lib/admin/session';
-import { bulkCreateProducts } from '@/lib/admin/store';
+import { bulkUpsertProducts } from '@/lib/admin/store';
 import { salePrice, type MarkupConfig, type MarkupRule, type Rounding } from '@/lib/admin/markup';
 import { categorizeNames, resolveCategory } from '@/lib/admin/categorize';
 import { CATEGORIES } from '@/lib/data/catalog';
@@ -69,10 +69,12 @@ export async function POST(req: Request) {
       cuotas: 12,
       stock: Math.max(0, Math.round(Number(r.stock) || 0)),
       active: price > 0, // si no hay costo/precio, queda oculto para que el dueño lo revise
+      sku: (r.sku || '').trim(),
     };
   });
 
-  const { imported, errors } = await bulkCreateProducts(inputs);
+  // Upsert: existentes (por SKU o nombre) solo actualizan precio; los nuevos se crean.
+  const { created, updated, errors } = await bulkUpsertProducts(inputs);
   const hidden = inputs.filter((p) => !p.active).length;
-  return NextResponse.json({ imported, errors, total: inputs.length, hidden });
+  return NextResponse.json({ created, updated, errors, total: inputs.length, hidden });
 }

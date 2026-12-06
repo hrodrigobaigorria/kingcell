@@ -20,6 +20,7 @@ type Form = {
   freeShipping: boolean;
   active: boolean;
   image: string;
+  images: string[];
 };
 
 export default function AdminPanel({
@@ -87,6 +88,8 @@ export default function AdminPanel({
       if (stock === 'out' && p.stock > 0) return false;
       if (status === 'active' && !p.active) return false;
       if (status === 'hidden' && p.active) return false;
+      if (status === 'noimg' && p.image.trim()) return false;
+      if (status === 'fotos' && (p.image.trim() ? 1 : 0) + (p.images?.length || 0) >= 3) return false;
       return true;
     });
     return list.sort((a,b) => order === 'name' ? a.name.localeCompare(b.name, 'es') : order === 'price' ? a.price-b.price : order === 'stock' ? a.stock-b.stock : b.id-a.id);
@@ -114,6 +117,7 @@ export default function AdminPanel({
       freeShipping: true,
       active: true,
       image: '',
+      images: [],
     });
     setFormErr('');
     setOpen(true);
@@ -133,6 +137,7 @@ export default function AdminPanel({
       freeShipping: p.freeShipping,
       active: p.active,
       image: p.image,
+      images: p.images || [],
     });
     setFormErr('');
     setOpen(true);
@@ -184,6 +189,7 @@ export default function AdminPanel({
       freeShipping: form.freeShipping,
       active: form.active,
       image: form.image,
+      images: form.images,
     };
     const editing = form.id != null;
     try {
@@ -236,7 +242,7 @@ export default function AdminPanel({
       <div className={s.productSummary}><span><b>{products.length}</b>productos</span><span><b>{products.filter(p=>p.active).length}</b>visibles</span><span><b>{products.reduce((n,p)=>n+Math.max(0,p.stock),0).toLocaleString('es-AR')}</b>unidades disponibles</span></div>
       {!dbReady && <div className={s.notice}>Catálogo de ejemplo. Conectá la base de datos desde la configuración para guardar tus productos.</div>}
       <div className={s.productTabs} aria-label="Visibilidad de productos">
-        {[{key:'all',label:'Todos',n:products.length},{key:'active',label:'Visibles',n:products.filter(p=>p.active).length},{key:'hidden',label:'Ocultos',n:products.filter(p=>!p.active).length}].map(t=><button key={t.key} className={status===t.key?s.tabActive:undefined} aria-pressed={status===t.key} onClick={()=>{setStatus(t.key);setPage(1);}}>{t.label}<span className={s.tabCount}>{t.n}</span></button>)}
+        {[{key:'all',label:'Todos',n:products.length},{key:'active',label:'Visibles',n:products.filter(p=>p.active).length},{key:'hidden',label:'Ocultos',n:products.filter(p=>!p.active).length},{key:'noimg',label:'Sin imagen',n:products.filter(p=>!p.image.trim()).length},{key:'fotos',label:'Fotos < 3',n:products.filter(p=>(p.image.trim()?1:0)+(p.images?.length||0)<3).length}].map(t=><button key={t.key} className={status===t.key?s.tabActive:undefined} aria-pressed={status===t.key} onClick={()=>{setStatus(t.key);setPage(1);}}>{t.label}<span className={s.tabCount}>{t.n}</span></button>)}
       </div>
 
       <div className={s.tableWrap}>
@@ -342,10 +348,37 @@ export default function AdminPanel({
                 </div>
               </div>
 
+              <div style={{ marginTop: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span style={{ fontSize: 13, fontWeight: 650 }}>Fotos secundarias <span style={{ color: 'var(--ink3)', fontWeight: 500 }}>({form.images.length}) · se recomiendan al menos 2</span></span>
+                  {form.images.length > 0 && (
+                    <button type="button" className={s.lnkdel} onClick={() => setForm((f) => (f ? { ...f, images: [] } : f))}>Quitar todas</button>
+                  )}
+                </div>
+                {form.images.length === 0 ? (
+                  <p style={{ fontSize: 12.5, color: 'var(--deal)', margin: 0 }}>Usá «Buscar imagen» para elegir la principal y las secundarias juntas (3 o más).</p>
+                ) : (
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {form.images.map((u, i) => (
+                      <div key={i} style={{ position: 'relative', width: 66, height: 66, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)' }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={u} alt={`Secundaria ${i + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        <button
+                          type="button"
+                          onClick={() => setForm((f) => (f ? { ...f, images: f.images.filter((_, k) => k !== i) } : f))}
+                          aria-label="Quitar foto"
+                          style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 999, border: 'none', background: 'rgba(0,0,0,.6)', color: '#fff', fontSize: 11, cursor: 'pointer', lineHeight: 1 }}
+                        >✕</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {imgSearch && (
                 <ImageSearchPicker
                   initialQuery={form.name || form.brand}
-                  onPick={(url) => setForm((f) => (f ? { ...f, image: url } : f))}
+                  onPick={(sel) => setForm((f) => (f ? { ...f, image: sel.image, images: sel.images } : f))}
                   onClose={() => setImgSearch(false)}
                 />
               )}

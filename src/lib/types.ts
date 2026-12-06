@@ -14,7 +14,8 @@ export type Product = {
   category: string; // Category.id
   price: number;
   oldPrice: number;
-  image: string; // url o ruta /img/*.jpg
+  image: string; // url o ruta /img/*.jpg (foto PRINCIPAL)
+  images?: string[]; // fotos SECUNDARIAS; galeria = [image, ...images]
   tag: ProductTag;
   freeShipping: boolean;
   cuotas: number;
@@ -22,6 +23,7 @@ export type Product = {
   reviews: number;
   stock: number;
   active: boolean;
+  sku?: string;
 };
 
 export type CartLine = {
@@ -37,11 +39,13 @@ export type ProductInput = {
   price: number;
   oldPrice: number;
   image: string;
+  images?: string[];
   tag: ProductTag;
   freeShipping: boolean;
   cuotas: number;
   stock: number;
   active: boolean;
+  sku?: string;
   rating?: number;
   reviews?: number;
 };

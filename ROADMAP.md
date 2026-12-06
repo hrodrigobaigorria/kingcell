@@ -2,7 +2,7 @@
 
 Plan de construcción de la tienda, por fases. Cada fase es un bloque cerrado que se despliega y se prueba antes de pasar al siguiente. Lo vamos tildando a medida que avanzamos.
 
-**Avance:** 6 fases hechas · 4 pendientes · 1 continua.
+**Avance:** 7 fases hechas · 3 pendientes · 1 continua.
 
 Última actualización: 5 dic 2026.
 
@@ -67,10 +67,13 @@ El canal más fuerte de difusión y ventas en Argentina.
 - [ ] Sincronizar el stock en los dos sentidos (no vender lo que no hay)
 - [ ] Requiere conectar la cuenta de MercadoLibre (OAuth)
 
-### Fase 07 · Búsqueda de imágenes en el admin ⬜ (rápida)
-Acelera mucho la carga de productos. Es de las más rápidas de hacer.
-- [ ] Buscar y traer la foto del producto automáticamente al cargarlo (Google CSE)
-- [ ] Elegir entre varias opciones con un clic
+### Fase 07 · Búsqueda de imágenes + carga desde foto ✅
+Acelera mucho la carga de productos.
+- [x] Buscar y traer la foto del producto automáticamente (DuckDuckGo, sin API key; la elegida se re-hostea a Supabase). Google CSE quedó descartado (deprecado).
+- [x] Elegir entre varias opciones con un clic (botón «Buscar imagen» en el form + filtro «Sin imagen» en la lista)
+- [x] **Carga masiva desde FOTO de la lista del proveedor**: el admin sube una foto de la lista de precios → la IA de visión la lee (la imagen se parte en bandas ampliadas en el cliente para más precisión, ~90%) → cae en una tabla EDITABLE (nombre, cantidad, costo) para revisar/corregir antes de importar → entra por el mismo upsert (lo existente actualiza precio, lo nuevo se crea). `src/lib/admin/import-image.ts` + `/api/admin/import/image` + `ImportWizard`. Necesita `OPENAI_API_KEY`.
+  - Nota: la lectura de dígitos nunca es 100% (por eso el paso editable es obligatorio: revisar los costos contra la foto).
+- [x] **Galería de fotos por producto (mínimo 3: 1 principal + secundarias)**. El buscador de imágenes ahora es multi-selección (la 1ª = principal, el resto secundarias, re-hostea todas); el form del admin muestra las secundarias (miniaturas + quitar) y hay un filtro «Fotos < 3» para completar las que faltan; la ficha de producto muestra una galería con miniaturas. Columna nueva `products.images` (jsonb, secundarias). **Requiere correr el `alter table ... add column images` de `supabase.sql`** (sin él, degrada: guarda solo la principal).
 
 ### Fase 09 · Facturación electrónica · AFIP ⬜
 Factura automática por cada venta.
@@ -87,5 +90,5 @@ No es una fase que "termina": es el motor de las ventas.
 
 ## Notas
 
-- Orden sugerido: primero la Fase 04 (encender lo ya hecho), después MercadoLibre (Fase 05) por su impacto en ventas. La búsqueda de imágenes (Fase 07) es un extra rápido que se puede intercalar cuando se quiera.
+- Orden sugerido: primero la Fase 04 (encender lo ya hecho), después MercadoLibre (Fase 05) por su impacto en ventas.
 - Todo lo marcado como hecho degrada elegante sin credenciales: hasta correr `supabase.sql` y cargar las variables, la tienda no rompe, solo no persiste pedidos ni cobra online.

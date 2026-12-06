@@ -60,7 +60,9 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
   const [autoCat, setAutoCat] = useState(true);
   const [defCat, setDefCat] = useState(categories.find((c) => c.id === 'accesorios')?.id || categories[0]?.id || '');
   const [importing, setImporting] = useState(false);
-  const [result, setResult] = useState<{ imported: number; errors: number; total: number; hidden: number } | null>(null);
+  const [result, setResult] = useState<{ created: number; updated: number; errors: number; total: number; hidden: number } | null>(null);
+  // Modo foto: filas extraídas por OCR, editables antes de importar (null = modo Excel).
+  const [imgRows, setImgRows] = useState<{ name: string; stock: number; cost: number }[] | null>(null);
 
   const resolveCat = (raw: string): string | null => {
     const n = normTxt(raw || '');
@@ -71,6 +73,11 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
   const markup: MarkupConfig = { defaultPercent: Number(defPct) || 0, rules, round };
 
   const built = useMemo(() => {
+    if (imgRows) {
+      return imgRows
+        .map((r) => ({ name: r.name.trim(), cost: Math.max(0, r.cost), brand: '', rawCat: '', stock: r.stock, sku: '', image: '' }))
+        .filter((x) => x.name);
+    }
     if (!data || !map || !map.name) return [];
     return data.rows
       .map((r) => ({
@@ -83,7 +90,7 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
         image: map.image ? (r[map.image] || '').trim() : '',
       }))
       .filter((x) => x.name);
-  }, [data, map]);
+  }, [data, map, imgRows]);
 
   const preview = useMemo(
     () =>
@@ -129,6 +136,69 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
     }
   }
 
+  // Parte la foto en bandas ampliadas (canvas, en el cliente) → más preciso para el OCR.
+  function imageToBands(file: File): Promise<string[]> {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const ranges = [
+          [0, 0.4],
+          [0.3, 0.72],
+          [0.62, 1],
+        ];
+        const scale = img.width < 1100 ? 2 : 1;
+        const urls = ranges.map(([a, b]) => {
+          const sy = Math.floor(img.height * a);
+          const sh = Math.floor(img.height * (b - a));
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width * scale;
+          canvas.height = sh * scale;
+          const ctx = canvas.getContext('2d')!;
+          ctx.drawImage(img, 0, sy, img.width, sh, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL('image/jpeg', 0.9);
+        });
+        URL.revokeObjectURL(img.src);
+        resolve(urls);
+      };
+      img.onerror = () => reject(new Error('no se pudo leer la imagen'));
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  async function onImageFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setParsing(true);
+    setErr('');
+    try {
+      const bands = await imageToBands(file);
+      const r = await fetch('/api/admin/import/image', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ bands }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setErr(j.error || 'No se pudo leer la foto');
+        return;
+      }
+      const rows = (j.rows || []) as { name: string; stock: number; cost: number }[];
+      setData(null);
+      setMap(null);
+      setImgRows(rows.map((x) => ({ name: x.name, stock: x.stock || 0, cost: x.cost || 0 })));
+      setStep(2);
+    } catch {
+      setErr('Error leyendo la imagen');
+    } finally {
+      setParsing(false);
+      e.target.value = '';
+    }
+  }
+
+  function editImgRow(i: number, patch: Partial<{ name: string; stock: number; cost: number }>) {
+    setImgRows((rows) => (rows ? rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)) : rows));
+  }
+
   async function doImport() {
     if (!built.length) return;
     setImporting(true);
@@ -169,8 +239,8 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
       <div className={s.pageIntro}>
         <div>
           <span className={s.eyebrow}>CARGA MASIVA</span>
-          <h2>Importar productos desde Excel</h2>
-          <p>Subí tu lista con los costos, definí el margen por regla y cargá todo de una.</p>
+          <h2>Importar productos</h2>
+          <p>Subí un Excel o una foto de la lista del proveedor. Definí el margen y cargá todo de una; lo que ya existe actualiza el precio, lo nuevo se crea.</p>
         </div>
       </div>
 
@@ -186,15 +256,89 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
         <div className={s.card}>
           <label className={s.impDrop}>
             <Icon name="upload" />
-            <b>{parsing ? 'Leyendo el archivo…' : 'Subí tu Excel (.xlsx)'}</b>
+            <b>{parsing ? 'Leyendo…' : 'Subí tu Excel (.xlsx)'}</b>
             <span>Hacé clic para elegir el archivo. La primera fila tiene que tener los títulos de las columnas (nombre, costo, etc.).</span>
             <input type="file" accept=".xlsx" onChange={onFile} disabled={parsing || !dbReady} style={{ display: 'none' }} />
+          </label>
+          <div className={s.impOr}>o</div>
+          <label className={s.impDrop}>
+            <Icon name="camera" />
+            <b>{parsing ? 'Leyendo…' : 'Subí una foto de la lista de precios'}</b>
+            <span>Sacale una foto a la lista del proveedor (bien nítida y derecha). La IA lee los productos y sus costos; después revisás y corregís antes de importar.</span>
+            <input type="file" accept="image/*" onChange={onImageFile} disabled={parsing || !dbReady} style={{ display: 'none' }} />
           </label>
         </div>
       )}
 
-      {/* ---------- PASO 2: configurar ---------- */}
-      {step === 2 && data && map && (
+      {/* ---------- PASO 2 (foto): revisar filas extraídas ---------- */}
+      {step === 2 && imgRows && (
+        <>
+          <div className={s.card}>
+            <div className={s.cardHead}>
+              <div><h3>1. Revisá lo que leyó la IA</h3><p>Leímos la lista de la foto. <b>Verificá los costos contra la foto</b> y corregí lo que esté mal antes de importar. Lo que ya existe actualiza solo el precio; lo nuevo se crea.</p></div>
+              <span className={s.count}>{imgRows.length} productos</span>
+            </div>
+            <div className={s.impTableWrap}>
+              <table className={`${s.table} ${s.impEdit}`}>
+                <thead><tr><th>Producto</th><th>Cant.</th><th>Costo</th><th>Precio venta</th><th aria-label="Quitar"></th></tr></thead>
+                <tbody>
+                  {imgRows.map((r, i) => (
+                    <tr key={i}>
+                      <td><input className={s.input} value={r.name} onChange={(e) => editImgRow(i, { name: e.target.value })} /></td>
+                      <td><input className={s.input} inputMode="numeric" style={{ textAlign: 'center' }} value={String(r.stock)} onChange={(e) => editImgRow(i, { stock: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></td>
+                      <td><input className={s.input} inputMode="numeric" value={String(r.cost)} onChange={(e) => editImgRow(i, { cost: Math.max(0, Math.round(Number(e.target.value) || 0)) })} /></td>
+                      <td><b>{preview[i] && preview[i].price > 0 ? money(preview[i].price) : <span style={{ color: 'var(--deal)' }}>—</span>}</b></td>
+                      <td><button className={s.impDel} onClick={() => setImgRows((rows) => (rows ? rows.filter((_, k) => k !== i) : rows))} aria-label="Quitar fila"><Icon name="trash" /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button className={s.impAddRule} onClick={() => setImgRows((rows) => [...(rows || []), { name: '', stock: 0, cost: 0 }])}>
+              <Icon name="plus" /> Agregar fila
+            </button>
+          </div>
+
+          <div className={s.card}>
+            <div className={s.cardHead}><div><h3>2. Margen (markup)</h3><p>El precio de venta se calcula sobre el costo.</p></div></div>
+            <div className={s.impMarkTop}>
+              <label className={s.field}><span>Margen general</span>
+                <div className={s.impPct}><input className={s.input} inputMode="numeric" value={defPct} onChange={(e) => setDefPct(e.target.value)} /><em>%</em></div>
+              </label>
+              <label className={s.field}><span>Redondeo del precio</span>
+                <select className={s.select} value={round} onChange={(e) => setRound(e.target.value as Rounding)}>
+                  <option value="none">Sin redondeo</option>
+                  <option value="10">A la decena ($10)</option>
+                  <option value="100">A la centena ($100)</option>
+                  <option value="990">Terminación en 990</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div className={s.card}>
+            <div className={s.cardHead}><div><h3>3. Categoría</h3><p>{ai ? 'La IA le asigna a cada producto su categoría (un joystick va a Electrónica, no a Accesorios). Esta es solo la de respaldo si no la detecta.' : 'Los productos de la foto entran con esta categoría (después la ajustás por producto).'}</p></div></div>
+            <label className={s.field} style={{ maxWidth: 320 }}><span>Categoría por defecto</span>
+              <select className={s.select} value={defCat} onChange={(e) => setDefCat(e.target.value)}>
+                {categories.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+              </select>
+            </label>
+            <p className={s.impHint}>Las fotos de cada producto las agregás después, una por una, desde la lista (filtro «Sin imagen») o con la búsqueda de imágenes.</p>
+          </div>
+
+          <div className={s.card}>
+            <div className={s.impActions}>
+              <button className={s.cancel} onClick={() => { setStep(1); setImgRows(null); setResult(null); }}>Cambiar</button>
+              <button className={s.add} disabled={importing || built.length === 0} onClick={doImport}>
+                {importing ? 'Importando…' : `Importar ${built.length} productos`}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* ---------- PASO 2 (Excel): configurar ---------- */}
+      {step === 2 && !imgRows && data && map && (
         <>
           <div className={s.card}>
             <div className={s.cardHead}><div><h3>1. Columnas</h3><p>Verificá que cada dato apunte a la columna correcta de tu Excel. Lo detectamos solo; ajustá si hace falta.</p></div><span className={s.count}>{data.total} filas{data.truncated ? ' (se importan las primeras 5000)' : ''}</span></div>
@@ -305,10 +449,17 @@ export default function ImportWizard({ categories, dbReady, ai }: { categories: 
         <div className={s.card}>
           <div className={s.impDone}>
             <span className={s.impDoneIc}><Icon name="check" /></span>
-            <h3>Importaste {result.imported} productos</h3>
+            <h3>
+              {result.created > 0 && result.updated > 0
+                ? `${result.created} productos nuevos · ${result.updated} con precio actualizado`
+                : result.created === 0 && result.updated > 0
+                  ? `Actualizaste el precio de ${result.updated} productos`
+                  : `Importaste ${result.created} productos`}
+            </h3>
             <p>
+              {result.updated > 0 && <>En los que ya existían se actualizó solo el precio (se conservó la imagen y lo demás). </>}
               {result.hidden > 0 && <>{result.hidden} quedaron ocultos por no tener precio (cargales el costo y activalos). </>}
-              {result.errors > 0 && <>{result.errors} no se pudieron importar. </>}
+              {result.errors > 0 && <>{result.errors} no se pudieron procesar. </>}
               Ya están en tu catálogo.
             </p>
             <div className={s.impActions}>

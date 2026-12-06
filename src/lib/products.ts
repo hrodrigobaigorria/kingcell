@@ -13,6 +13,7 @@ export function mapRow(r: Record<string, unknown>): Product {
     price: Number(r.price ?? 0),
     oldPrice: Number(r.old_price ?? r.price ?? 0),
     image: String(r.image ?? ''),
+    images: Array.isArray(r.images) ? (r.images as unknown[]).map(String).filter(Boolean) : [],
     tag: (r.tag as Product['tag']) ?? null,
     freeShipping: Boolean(r.free_shipping ?? true),
     cuotas: Number(r.cuotas ?? 12),
@@ -20,6 +21,7 @@ export function mapRow(r: Record<string, unknown>): Product {
     reviews: Number(r.reviews ?? 0),
     stock: Number(r.stock ?? 0),
     active: Boolean(r.active ?? true),
+    sku: String(r.sku ?? ''),
   };
 }
 

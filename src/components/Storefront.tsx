@@ -32,6 +32,9 @@ export default function Storefront({
 
   const [favs, setFavs] = useState<Set<number>>(new Set());
   const [quick, setQuick] = useState<Product | null>(null);
+  const [quickImg, setQuickImg] = useState('');
+  useEffect(() => { setQuickImg(quick?.image || ''); }, [quick]);
+  const quickGallery = quick ? [quick.image, ...(quick.images || [])].filter(Boolean) : [];
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const shopRef = useRef<HTMLDivElement>(null);
 
@@ -581,9 +584,28 @@ export default function Storefront({
                 <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </button>
-            <div className="mimg">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={quick.image} alt={quick.name} className={quick.image.includes('iphone-15-pro-natural') ? 'iphone-shot' : undefined} />
+            <div>
+              <div className="mimg">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={quickImg || quick.image} alt={quick.name} className={(quickImg || quick.image).includes('iphone-15-pro-natural') ? 'iphone-shot' : undefined} />
+              </div>
+              {quickGallery.length > 1 && (
+                <div style={{ display: 'flex', gap: 8, padding: '12px 14px', flexWrap: 'wrap', borderRight: '1px solid var(--border)' }}>
+                  {quickGallery.map((u, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setQuickImg(u)}
+                      onMouseEnter={() => setQuickImg(u)}
+                      aria-label={`Ver foto ${i + 1}`}
+                      style={{ width: 54, height: 54, borderRadius: 8, overflow: 'hidden', padding: 0, cursor: 'pointer', background: 'var(--surface,#fff)', border: `2px solid ${(quickImg || quick.image) === u ? 'var(--action-bg,#293139)' : 'var(--border,#e5e7eb)'}` }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="mbody">
               <div className="brandlbl">{quick.brand}</div>

@@ -7,6 +7,7 @@ import { CATEGORIES } from '@/lib/data/catalog';
 import StoreHeader from '@/components/store/StoreHeader';
 import StoreFooter from '@/components/store/StoreFooter';
 import AddToCart from '@/components/store/AddToCart';
+import ProductGallery from '@/components/store/ProductGallery';
 import FavoriteButton from '@/components/store/FavoriteButton';
 import ReviewForm from '@/components/store/ReviewForm';
 import { getServerUser } from '@/lib/supabase/auth';
@@ -53,7 +54,7 @@ export default async function ProductoPage({ params }: { params: { slug: string 
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: p.name,
-    image: p.image ? [p.image] : undefined,
+    image: [p.image, ...(p.images || [])].filter(Boolean),
     brand: { '@type': 'Brand', name: p.brand },
     offers: {
       '@type': 'Offer',
@@ -76,10 +77,7 @@ export default async function ProductoPage({ params }: { params: { slug: string 
           Volver a la tienda
         </Link>
         <div className={s.pd}>
-          <div className={s.pdImg}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {p.image ? <img src={p.image} alt={p.name} /> : null}
-          </div>
+          <ProductGallery main={p.image} images={p.images || []} alt={p.name} />
           <div>
             <div className={s.pdBrand}>
               {p.brand} · {catName}
